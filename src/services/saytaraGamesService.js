@@ -1,0 +1,95 @@
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
+
+const games = new Map();
+const scores = new Map();
+const themes = ['Batman Cinematic Edit','Spider-Man Velocity','Anime Edit','Harley Quinn Transition','Football Hype Edit','Color Grading Challenge','Smooth Twixtor','Beat Sync Challenge'];
+const questions = [
+  { q:'أي برنامج مشهور للمونتاج والمؤثرات البصرية؟', a:['After Effects','Excel','Notepad','Calculator'], correct:0 },
+  { q:'اختصار أداة تحريك الـ Position في After Effects؟', a:['P','S','R','T'], correct:0 },
+  { q:'ما معنى FPS؟', a:['Frames Per Second','File Processing System','Fast Pixel Size','Frame Preview Setting'], correct:0 },
+  { q:'أي صيغة شائعة للفيديو بخلفية شفافة؟', a:['MOV مع Alpha','MP3','TXT','JPG'], correct:0 },
+  { q:'ما وظيفة الـ Keyframe؟', a:['تحديد قيمة في زمن معين','حذف المشروع','رفع الصوت فقط','تغيير اسم الملف'], correct:0 },
+  { q:'أي عنصر يتحكم في سرعة الحركة بين Keyframes؟', a:['Graph Editor','Brush Tool','Crop Tool','Pen Drive'], correct:0 },
+  { q:'ما المقصود بـ Color Grading؟', a:['معالجة ألوان اللقطة','قص الصوت','ضغط الملف','تغيير FPS فقط'], correct:0 },
+  { q:'أي امتداد شائع لمشروع After Effects؟', a:['.aep','.psd','.mp3','.docx'], correct:0 },
+];
+const key = (guildId) => String(guildId);
+function addScore(guildId,userId,amount){const k=key(guildId);if(!scores.has(k))scores.set(k,new Map());const board=scores.get(k);board.set(userId,(board.get(userId)||0)+amount);}
+function scoreBoard(guildId){return [...(scores.get(key(guildId))||new Map()).entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);}
+function row(buttons){const rows=[];for(let i=0;i<buttons.length;i+=5)rows.push(new ActionRowBuilder().addComponents(buttons.slice(i,i+5)));return rows;}
+function active(guildId){return games.get(key(guildId));}
+function clear(game){if(game?.timer)clearTimeout(game.timer);}
+export function getSaytaraGamesStatus(guildId){
+ const g=active(guildId);
+ return {editBattle:g?.type==='editbattle'?{active:true,phase:g.phase,channelId:g.channelId,theme:g.theme,submissions:g.submissions?.size||0,votes:g.votes?.size||0}: {active:false},
+ mindGames:g?.type==='mindgames'?{active:true,channelId:g.channelId,question:g.question?.q}: {active:false},
+ leaderboard:scoreBoard(guildId).map(([userId,points])=>({userId,points}))};
+}
+export async function startEditBattle(channel,host){
+ const existing=active(channel.guildId);if(existing)return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
+ const theme=themes[Math.floor(Math.random()*themes.length)];
+ const game={type:'editbattle',guildId:channel.guildId,channelId:channel.id,hostId:host.id,theme,phase:'submissions',submissions:new Map(),votes:new Map()};
+ games.set(key(channel.guildId),game);
+ game.message=await channel.send({embeds:[new EmbedBuilder().setColor(0x8b5cf6).setTitle('🎬 SAYTARA EDIT BATTLE').setDescription('**التحدي:** '+theme+'\n\nقدّم شغلك بالأمر `!تسليم رابط_الإيديت` خلال 10 دقائق. بعد كده صاحب التحدي يكتب `!تصويت` لفتح التصويت.\n\nالفائز يحصل على **100 نقطة** والمشاركة **10 نقاط**.').setFooter({text:'SAYTARA · Keep Editing. Stay Creative.'})]});
+ game.timer=setTimeout(()=>finishSubmissions(game).catch(()=>{}),10*60*1000);
+ return {ok:true,theme};
+}
+async function finishSubmissions(game){
+ if(games.get(key(game.guildId))!==game||game.phase!=='submissions')return;
+ if(!game.submissions.size){games.delete(key(game.guildId));return game.channel?.send('⌛ انتهى تحدي الإيديت من غير مشاركات.');}
+ game.phase='voting';game.votes=new Map();
+ const buttons=[...game.submissions.entries()].map(([userId,s])=>new ButtonBuilder().setCustomId('saytara_game:vote:'+game.guildId+':'+userId).setLabel((s.name||'Editor').slice(0,80)).setStyle(ButtonStyle.Primary));
+ const channel=game.channel;
+ game.voteMessage=await channel.send({embeds:[new EmbedBuilder().setColor(0x22d3ee).setTitle('🗳️ تصويت SAYTARA EDIT BATTLE').setDescription([...game.submissions.entries()].map(([id,s],i)=>'**'+(i+1)+'.** <@'+id+'> — '+s.url).join('\n')+'\n\nاختار أفضل إيديت من الأزرار. كل عضو له صوت واحد.')],components:row(buttons)});
+ clear(game);game.timer=setTimeout(()=>finishEditBattle(game).catch(()=>{}),90_000);
+}
+async function finishEditBattle(game){
+ if(games.get(key(game.guildId))!==game)return;
+ const counts=new Map();for(const target of game.votes.values())counts.set(target,(counts.get(target)||0)+1);
+ const ranked=[...counts.entries()].sort((a,b)=>b[1]-a[1]);
+ const channel=game.channel;
+ if(ranked.length){const winner=ranked[0][0];addScore(game.guildId,winner,100);for(const [id] of game.submissions){addScore(game.guildId,id,10);}await channel.send({embeds:[new EmbedBuilder().setColor(0xfbbf24).setTitle('🏆 نتيجة EDIT BATTLE').setDescription('الفائز: <@'+winner+'> بـ **'+ranked[0][1]+'** صوت!\nحصل الفائز على 100 نقطة، وكل مشارك على 10 نقاط.') ]});}
+ else await channel.send('انتهى التصويت بدون أصوات.');
+ games.delete(key(game.guildId));
+}
+export async function submitEdit(message,url){
+ const g=active(message.guild.id);
+ if(!g||g.type!=='editbattle'||g.phase!=='submissions')return false;
+ if(!/^https?:\/\//i.test(url)||url.length>500)return message.reply('ابعت رابط صحيح يبدأ بـ https:// أو http://');
+ if(g.submissions.has(message.author.id))return message.reply('أنت سلّمت مشاركة بالفعل. مش مسموح بأكتر من مشاركة.');
+ g.submissions.set(message.author.id,{url,name:message.member?.displayName||message.author.username});
+ addScore(g.guildId,message.author.id,10);
+ await message.reply('✅ تم استلام مشاركتك في SAYTARA EDIT BATTLE!');
+ return true;
+}
+export async function startMindGames(channel){
+ if(active(channel.guildId))return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
+ const question=questions[Math.floor(Math.random()*questions.length)];
+ const game={type:'mindgames',guildId:channel.guildId,channelId:channel.id,question,answers:new Map()};
+ games.set(key(channel.guildId),game);
+ const buttons=question.a.map((answer,i)=>new ButtonBuilder().setCustomId('saytara_game:answer:'+channel.guildId+':'+i).setLabel(answer).setStyle(ButtonStyle.Secondary));
+ game.message=await channel.send({embeds:[new EmbedBuilder().setColor(0x06b6d4).setTitle('🧠 SAYTARA MIND GAMES').setDescription('**'+question.q+'**\n\nاختار إجابتك من الأزرار — معاك 20 ثانية!\nكل إجابة صحيحة = 20 نقطة.')],components:row(buttons)});
+ game.timer=setTimeout(async()=>{if(games.get(key(game.guildId))!==game)return;await game.message.edit({embeds:[new EmbedBuilder().setColor(0x64748b).setTitle('⏱️ انتهى الوقت').setDescription('الإجابة الصحيحة: **'+question.a[question.correct]+'**')] ,components:[]}).catch(()=>{});games.delete(key(game.guildId));},20_000);
+ return {ok:true};
+}
+export async function handleSaytaraGameButton(interaction,args){
+ const [action,guildId,value]=args;const g=active(guildId);
+ if(!g)return interaction.reply({content:'الجولة انتهت بالفعل.',ephemeral:true});
+ if(action==='vote'&&g.type==='editbattle'&&g.phase==='voting'){
+  if(g.votes.has(interaction.user.id))return interaction.reply({content:'صوتك اتسجل بالفعل.',ephemeral:true});
+  if(!g.submissions.has(value))return interaction.reply({content:'المشاركة دي مش موجودة.',ephemeral:true});
+  g.votes.set(interaction.user.id,value);return interaction.reply({content:'✅ تم تسجيل صوتك!',ephemeral:true});
+ }
+ if(action==='answer'&&g.type==='mindgames'){
+  if(g.answers.has(interaction.user.id))return interaction.reply({content:'جاوبت بالفعل في الجولة دي.',ephemeral:true});
+  const answer=Number(value);g.answers.set(interaction.user.id,answer);
+  if(answer===g.question.correct){addScore(guildId,interaction.user.id,20);return interaction.reply({content:'🎉 إجابة صحيحة! كسبت 20 نقطة.',ephemeral:true});}
+  return interaction.reply({content:'❌ مش الإجابة الصح. حظ أوفر!',ephemeral:true});
+ }
+ return interaction.reply({content:'الاختيار ده مش متاح دلوقتي.',ephemeral:true});
+}
+export async function stopSaytaraGame(guildId,reason='تم إيقاف اللعبة بواسطة الإدارة'){
+ const g=active(guildId);if(!g)return false;clear(g);games.delete(key(guildId));
+ await g.message?.edit({components:[]}).catch(()=>{});await g.channel?.send('🛑 '+reason).catch(()=>{});return true;
+}
+export function getSaytaraLeaderboardText(guildId){const rows=scoreBoard(guildId);return rows.length?rows.map(([id,points],i)=>(i+1)+'. <@'+id+'> — '+points+' نقطة').join('\n'):'لسه مفيش نقاط. ابدأوا اللعب عشان يظهر الترتيب!';}
