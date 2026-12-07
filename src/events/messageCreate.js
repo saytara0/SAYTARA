@@ -324,7 +324,8 @@ async function handleSaytaraGamesCommand(message, client) {
   }
   return false;
 }
-\nasync function handleMafiaCommand(message, client) {
+
+async function handleMafiaCommand(message, client) {
   const guildConfig = await getGuildConfig(client, message.guild.id);
   const prefix = guildConfig?.prefix || getCommandPrefix();
   const content = message.content.trim();
