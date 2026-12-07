@@ -14,6 +14,21 @@ const questions = [
   { q:'أي امتداد شائع لمشروع After Effects؟', a:['.aep','.psd','.mp3','.docx'], correct:0 },
 ];
 const key = (guildId) => String(guildId);
+const customGamesKey = (guildId) => 'saytara:custom-games:' + String(guildId);
+export async function getCustomGameContent(client,guildId){
+ const raw=await client?.db?.get?.(customGamesKey(guildId),{});
+ return {emojiQuestions:Array.isArray(raw?.emojiQuestions)?raw.emojiQuestions:[],imageQuestions:Array.isArray(raw?.imageQuestions)?raw.imageQuestions:[]};
+}
+export async function saveCustomGameContent(client,guildId,content){
+ const emojiQuestions=Array.isArray(content?.emojiQuestions)?content.emojiQuestions.slice(0,300):[];
+ const imageQuestions=Array.isArray(content?.imageQuestions)?content.imageQuestions.slice(0,150):[];
+ const cleanEmoji=emojiQuestions.map((q,i)=>({id:String(q.id||('emoji-'+Date.now()+'-'+i)).slice(0,80),film:String(q.film||'').trim().slice(0,100),emojis:String(q.emojis||'').trim().slice(0,200)})).filter(q=>q.film&&q.emojis);
+ const cleanImages=imageQuestions.map((q,i)=>({id:String(q.id||('image-'+Date.now()+'-'+i)).slice(0,80),title:String(q.title||'').trim().slice(0,100),imageUrl:String(q.imageUrl||'').trim().slice(0,2000),assetMessageId:String(q.assetMessageId||'').slice(0,30)})).filter(q=>q.title&&/^https:\\/\\//i.test(q.imageUrl));
+ const saved={emojiQuestions:cleanEmoji,imageQuestions:cleanImages};
+ await client.db.set(customGamesKey(guildId),saved);
+ return saved;
+}
+
 function addScore(guildId,userId,amount){const k=key(guildId);if(!scores.has(k))scores.set(k,new Map());const board=scores.get(k);board.set(userId,(board.get(userId)||0)+amount);}
 function scoreBoard(guildId){return [...(scores.get(key(guildId))||new Map()).entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);}
 function row(buttons){const rows=[];for(let i=0;i<buttons.length;i+=5)rows.push(new ActionRowBuilder().addComponents(buttons.slice(i,i+5)));return rows;}
@@ -118,7 +133,7 @@ const arabicFilmRounds = [
 function normalizeFilmAnswer(value){
  return String(value||'').toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ىي]/g,'ي').replace(/[^\p{L}\p{N}]+/gu,'').trim();
 }
-export async function startArabicFilmGame(channel){
+export async function startArabicFilmGame(channel,client){
  if(active(channel.guildId))return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
  const round=arabicFilmRounds[Math.floor(Math.random()*arabicFilmRounds.length)];
  const game={type:'arabicfilm',guildId:channel.guildId,channelId:channel.id,channel,round,answer:round.answers[0],phase:'guessing'};
@@ -127,9 +142,21 @@ export async function startArabicFilmGame(channel){
  game.timer=setTimeout(async()=>{if(games.get(key(game.guildId))!==game)return;games.delete(key(game.guildId));await channel.send('⏰ الوقت انتهى! الإجابة كانت: **'+game.answer+'** 🎬');},30_000);
  return {ok:true};
 }
+
+export async function startArabicImageGame(channel,client){
+ if(active(channel.guildId))return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
+ const content=await getCustomGameContent(client,channel.guildId);
+ if(!content.imageQuestions.length)return {ok:false,error:'مفيش صور مضافة لسه. أضف صور أفلام أو مسلسلات من لوحة التحكم الأول.'};
+ const item=content.imageQuestions[Math.floor(Math.random()*content.imageQuestions.length)];
+ const game={type:'arabicimage',guildId:channel.guildId,channelId:channel.id,channel,answer:item.title,phase:'guessing'};
+ games.set(key(channel.guildId),game);
+ await channel.send({embeds:[new EmbedBuilder().setColor(0xa78bfa).setTitle('🖼️ خمن الفيلم أو المسلسل من الصورة').setDescription('**إيه اسم العمل ده؟**\\n\\n⏳ معاكم **30 ثانية** — أول إجابة صحيحة تكسب **20 نقطة** 🏆').setImage(item.imageUrl)]});
+ game.timer=setTimeout(async()=>{if(games.get(key(game.guildId))!==game)return;games.delete(key(game.guildId));await channel.send('⏰ الوقت انتهى! الإجابة كانت: **'+game.answer+'** 🎬');},30_000);
+ return {ok:true};
+}
 export async function handleArabicFilmGuess(message){
  const game=active(message.guild.id);
- if(!game||game.type!=='arabicfilm'||game.phase!=='guessing'||message.channel.id!==game.channelId)return false;
+ if(!game||!['arabicfilm','arabicimage'].includes(game.type)||game.phase!=='guessing'||message.channel.id!==game.channelId)return false;
  const guess=normalizeFilmAnswer(message.content);
  if(!guess)return false;
  if(!game.round.answers.some(answer=>normalizeFilmAnswer(answer)===guess))return false;
