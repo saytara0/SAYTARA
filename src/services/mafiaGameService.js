@@ -123,6 +123,38 @@ async function startGame(game) {
   await beginNight(game, channel);
 }
 
+export function getMafiaGameStatus(guildId) {
+  const game = [...games.values()].find(item => item.guildId === guildId && item.phase !== 'ended');
+  if (!game) return { active: false };
+  return {
+    active: true,
+    id: game.id,
+    channelId: game.channelId,
+    hostId: game.hostId,
+    phase: game.phase,
+    startAt: game.startAt,
+    players: game.players.map(player => ({ id: player.id, name: player.name, alive: player.alive })),
+    playerCount: game.players.length,
+    aliveCount: alive(game).length,
+    maxPlayers: MAX_PLAYERS,
+  };
+}
+
+export async function cancelMafiaGame(guildId, reason = 'تم إلغاء اللعبة من لوحة التحكم') {
+  const game = [...games.values()].find(item => item.guildId === guildId && item.phase !== 'ended');
+  if (!game) return false;
+  clearTimeout(game.startTimer);
+  games.delete(game.id);
+  game.phase = 'ended';
+  await game.message?.edit({
+    embeds: [new EmbedBuilder().setColor(0xED4245).setTitle('❌ تم إلغاء لعبة المافيا').setDescription(reason)],
+    components: [],
+  }).catch(() => {});
+  const channel = game.guild.channels.cache.get(game.channelId);
+  await channel?.send('🛑 ' + reason).catch(() => {});
+  return true;
+}
+
 export async function startMafiaLobby(message) {
   const existing = [...games.values()].find(g => g.guildId === message.guild.id && g.phase !== 'ended');
   if (existing) {
