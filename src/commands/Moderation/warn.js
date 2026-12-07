@@ -96,11 +96,52 @@ export default {
             }
         });
 
+        let escalationMessage = 'No automatic punishment.';
+        const escalationReason = `Automatic escalation after warning #${totalCount}. Original reason: ${reason}`;
+
+        try {
+            if (totalCount === 2) {
+                await ModerationService.timeoutUser({
+                    guild: interaction.guild,
+                    member,
+                    moderator: interaction.member,
+                    durationMs: 30 * 60 * 1000,
+                    reason: escalationReason
+                });
+                escalationMessage = 'Timeout applied automatically: **30 minutes**.';
+            } else if (totalCount === 3) {
+                await ModerationService.timeoutUser({
+                    guild: interaction.guild,
+                    member,
+                    moderator: interaction.member,
+                    durationMs: 5 * 60 * 60 * 1000,
+                    reason: escalationReason
+                });
+                escalationMessage = 'Timeout applied automatically: **5 hours**.';
+            } else if (totalCount >= 4) {
+                await ModerationService.kickUser({
+                    guild: interaction.guild,
+                    member,
+                    moderator: interaction.member,
+                    reason: escalationReason
+                });
+                escalationMessage = 'Member was **kicked** automatically.';
+            }
+        } catch (escalationError) {
+            logger.error('Automatic warning escalation failed', {
+                guildId,
+                userId: target.id,
+                warningNumber: totalCount,
+                error: escalationError
+            });
+            escalationMessage = `Automatic punishment could not be applied: ${escalationError?.message || 'Unknown error'}`;
+        }
+
         await InteractionHelper.safeEditReply(interaction, {
             embeds: [
                 successEmbed(
                     `⚠️ **Warned** ${target.tag}`,
-                    `**Reason:** ${reason}\n**Total Warns:** ${totalCount}`,
+                    `**Reason:** ${reason}\n**Total Warns:** ${totalCount}\n**Automatic action:** ${escalationMessage}`,
                 ),
             ],
         });
