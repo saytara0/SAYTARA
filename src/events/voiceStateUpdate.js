@@ -1,9 +1,11 @@
-import { ChannelType, PermissionFlagsBits, EmbedBuilder } from 'discord.js';import {
-    getJoinToCreateConfig, 
-    registerTemporaryChannel, 
-    unregisterTemporaryChannel,
-    getTemporaryChannelInfo,
-    formatChannelName
+import {
+    ChannelType,
+    PermissionFlagsBits,
+    EmbedBuilder,
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle
+} from 'discord.js';
 } from '../utils/database.js';
 import { sanitizeInput } from '../utils/validation.js';
 import { logger } from '../utils/logger.js';
@@ -237,10 +239,46 @@ try {
         .setThumbnail(member.user.displayAvatarURL())
         .setFooter({ text: 'SAYTARA Voice System' })
         .setTimestamp();
+    
+const row1 = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+        .setCustomId(`voice_lock:${tempChannel.id}`)
+        .setLabel('Lock / Unlock')
+        .setEmoji('🔒')
+        .setStyle(ButtonStyle.Secondary),
 
-    await tempChannel.send({
-        embeds: [welcomeEmbed]
-    });
+    new ButtonBuilder()
+        .setCustomId(`voice_hide:${tempChannel.id}`)
+        .setLabel('Hide / Show')
+        .setEmoji('👁️')
+        .setStyle(ButtonStyle.Secondary),
+
+    new ButtonBuilder()
+        .setCustomId(`voice_rename:${tempChannel.id}`)
+        .setLabel('Rename')
+        .setEmoji('✏️')
+        .setStyle(ButtonStyle.Primary)
+);
+
+const row2 = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+        .setCustomId(`voice_limit:${tempChannel.id}`)
+        .setLabel('Set Limit')
+        .setEmoji('👥')
+        .setStyle(ButtonStyle.Secondary),
+
+    new ButtonBuilder()
+        .setCustomId(`voice_kick:${tempChannel.id}`)
+        .setLabel('Kick')
+        .setEmoji('🚫')
+        .setStyle(ButtonStyle.Danger)
+);
+
+
+   await tempChannel.send({
+    embeds: [welcomeEmbed],
+    components: [row1, row2]
+});
 
     logger.info(`Welcome message sent in voice channel ${tempChannel.id}`);
 
