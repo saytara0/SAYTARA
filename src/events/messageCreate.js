@@ -16,6 +16,7 @@ import { enforceAbuseProtection, formatCooldownDuration } from '../utils/abusePr
 import { createEmbed } from '../utils/embeds.js';
 import { isCommandEnabled } from '../services/commandAccessService.js';
 import { startMafiaLobby } from '../services/mafiaGameService.js';
+import { startEditBattle, startMindGames, submitEdit, startEditVoting, getSaytaraLeaderboardText } from '../services/saytaraGamesService.js';
 import {
   getCountingGameConfig,
   saveCountingGameConfig,
@@ -51,7 +52,7 @@ export default {
 
       logger.debug(`Message received from ${message.author.tag}: ${message.content}`);
 
-      const mafiaProcessed = await handleMafiaCommand(message, client);
+      const saytaraGameProcessed = await handleSaytaraGamesCommand(message, client);\n      if (saytaraGameProcessed) return;\n\n      const mafiaProcessed = await handleMafiaCommand(message, client);
       if (mafiaProcessed) return;
 
       const countingProcessed = await handleCountingGame(message, client);
@@ -293,7 +294,34 @@ async function handlePrefixCommand(message, client) {
 }
 
 
-async function handleMafiaCommand(message, client) {
+
+async function handleSaytaraGamesCommand(message, client) {
+  const config = await getGuildConfig(client, message.guild.id);
+  const prefix = config?.prefix || getCommandPrefix();
+  const content = message.content.trim();
+  if (content.startsWith(prefix + 'تسليم ')) return submitEdit(message, content.slice((prefix + 'تسليم ').length).trim());
+  if ([prefix+'editbattle',prefix+'تحدي_ايديت',prefix+'تحدي'].includes(content)) {
+    const result = await startEditBattle(message.channel, message.author);
+    if (!result.ok) await message.reply('❌ '+result.error);
+    return true;
+  }
+  if ([prefix+'mindgames',prefix+'سؤال',prefix+'لعبة_ذكاء'].includes(content)) {
+    const result = await startMindGames(message.channel);
+    if (!result.ok) await message.reply('❌ '+result.error);
+    return true;
+  }
+  if (content === prefix+'تصويت') {
+    const result = await startEditVoting(message.guild.id,message.author.id);
+    if (!result.ok) await message.reply('❌ '+result.error);
+    return true;
+  }
+  if (content === prefix+'نقاط_الألعاب' || content === prefix+'نقاط') {
+    await message.channel.send({content:'🏆 **ترتيب نقاط SAYTARA**\n'+getSaytaraLeaderboardText(message.guild.id)});
+    return true;
+  }
+  return false;
+}
+\nasync function handleMafiaCommand(message, client) {
   const guildConfig = await getGuildConfig(client, message.guild.id);
   const prefix = guildConfig?.prefix || getCommandPrefix();
   const content = message.content.trim();
