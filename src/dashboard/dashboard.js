@@ -238,7 +238,8 @@ load();
 
 export function mountDashboard(app, client) {
   const guildId = process.env.DASHBOARD_GUILD_ID || process.env.GUILD_ID;
-  client.once('ready', async () => {
+  client.once('ready', () => {
+    setTimeout(async () => {
     try {
       const saved = await getGuildConfig(client, guildId);
       if (!saved.musicVoice?.enabled || !saved.musicVoice?.channelId || !client.riffy) return;
@@ -254,6 +255,7 @@ export function mountDashboard(app, client) {
     } catch (error) {
       console.error('[SAYTARA dashboard] Failed to restore 24/7 voice connection:', error?.message || error);
     }
+    }, 1500);
   });
   app.get('/dashboard', (req, res) => { res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate'); res.set('Pragma', 'no-cache'); res.set('Expires', '0'); res.type('html').send(dashboardPage()); });
   app.get('/dashboard/login', (req, res) => {
