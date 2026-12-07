@@ -46,7 +46,38 @@ async function execute(interaction, client, args) {
         }
 
         const trusted = new Set(Array.isArray(current.trustedUserIds) ? current.trustedUserIds : []);
+        const blocked = new Set(Array.isArray(current.blockedUserIds) ? current.blockedUserIds : []);
+
+        if (action === 'voice_select_block') {
+            if (target.id === current.ownerId) {
+                return interaction.update({ content: '❌ مينفعش تعمل Block لنفسك كصاحب الروم.', components: [] });
+            }
+            blocked.add(target.id);
+            trusted.delete(target.id);
+            current.blockedUserIds = [...blocked];
+            current.trustedUserIds = [...trusted];
+            await saveJoinToCreateConfig(client, interaction.guild.id, config);
+            await channel.permissionOverwrites.edit(target.id, { ViewChannel: false, Connect: false });
+            if (target.voice.channelId === channelId) {
+                await target.voice.disconnect('Blocked by the temporary voice room owner').catch(() => {});
+            }
+            return interaction.update({ content: `⛔ تم عمل Block لـ <@${target.id}>. مش هيقدر يدخل الروم إلا لما تعمل Unblock.`, components: [] });
+        }
+
+        if (action === 'voice_select_unblock') {
+            blocked.delete(target.id);
+            current.blockedUserIds = [...blocked];
+            await saveJoinToCreateConfig(client, interaction.guild.id, config);
+            await channel.permissionOverwrites.edit(target.id, trusted.has(target.id)
+                ? { ViewChannel: true, Connect: true }
+                : { ViewChannel: null, Connect: null });
+            return interaction.update({ content: `✅ تم عمل Unblock لـ <@${target.id}>. يقدر يدخل الروم تاني.`, components: [] });
+        }
+
         if (action === 'voice_select_trust') {
+            if (blocked.has(target.id)) {
+                return interaction.update({ content: '❌ العضو معمول له Block. اعمله Unblock الأول.', components: [] });
+            }
             if (target.id === current.ownerId) {
                 return interaction.update({ content: '❌ صاحب الروم مش محتاج Trust.', components: [] });
             }
@@ -78,5 +109,7 @@ async function execute(interaction, client, args) {
 export default [
     { name: 'voice_select_transfer', execute },
     { name: 'voice_select_trust', execute },
-    { name: 'voice_select_untrust', execute }
+    { name: 'voice_select_untrust', execute },
+    { name: 'voice_select_block', execute },
+    { name: 'voice_select_unblock', execute }
 ];
