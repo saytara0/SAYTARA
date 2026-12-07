@@ -18,12 +18,10 @@ export default {
         // When the bot applies a role, the audit-log executor is the bot.
         // Our command reason records the real moderator, so prefer that identity.
         const reasonText = entry?.reason || 'Not provided in Discord audit log';
-        const reasonActorMatch = reasonText.match(/(?:Added|Removed) by (.+)$/i);
+        const reasonActorMatch = reasonText.match(/(?:Added|Removed) by (.+?) \((\d{17,20})\)$/i);
         const actorTag = reasonActorMatch?.[1] || entry?.executor?.tag || entry?.executor?.username || null;
-        const actorUser = reasonActorMatch
-          ? await newMember.client.users.fetch(
-              reasonActorMatch[1].match(/(?:^|#)(\d{17,20})$/)?.[1] || ''
-            ).catch(() => null)
+        const actorUser = reasonActorMatch?.[2]
+          ? await newMember.client.users.fetch(reasonActorMatch[2]).catch(() => null)
           : entry?.executor || null;
         const actorAvatar = actorUser?.displayAvatarURL({ extension: 'png', size: 128 }) || null;
         const roleChanges = [
