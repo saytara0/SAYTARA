@@ -346,8 +346,16 @@ await tempChannel.send({
                 
                 if (!tempChannelInfo) return;
 
+                const previousOwnerId = tempChannelInfo.ownerId;
                 config.temporaryChannels[channel.id].ownerId = newOwnerId;
                 await client.db.set(`guild:${guildId}:jointocreate`, config);
+
+                await channel.permissionOverwrites.edit(newOwnerId, {
+                    ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: true
+                });
+                await channel.permissionOverwrites.edit(previousOwnerId, {
+                    ViewChannel: null, Connect: null, Speak: null, PrioritySpeaker: null, MoveMembers: false
+                });
 
                 const newOwner = await channel.guild.members.fetch(newOwnerId);
                 if (newOwner) {
