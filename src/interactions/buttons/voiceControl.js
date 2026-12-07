@@ -1,4 +1,4 @@
-import { PermissionFlagsBits, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } from 'discord.js';
+import { PermissionFlagsBits, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, UserSelectMenuBuilder } from 'discord.js';
 import { getTemporaryChannelInfo } from '../../utils/database.js';
 
 async function execute(interaction, client, args) {
@@ -10,11 +10,64 @@ async function execute(interaction, client, args) {
     }
 
     const info = await getTemporaryChannelInfo(client, interaction.guild.id, channelId);
-    if (!info || info.ownerId !== interaction.user.id) {
-        return interaction.reply({ content: '❌ التحكم متاح لصاحب الروم فقط.', ephemeral: true });
+    if (!info) {
+        return interaction.reply({ content: '❌ بيانات الروم مش موجودة.', ephemeral: true });
     }
 
     const action = interaction.customId.split(':')[0];
+
+    if (action === 'voice_take_ownership') {
+        if (interaction.member.voice?.channelId !== channelId) {
+            return interaction.reply({ content: '❌ لازم تكون داخل الروم عشان تستلم ملكيته.', ephemeral: true });
+        }
+        const currentOwner = await interaction.guild.members.fetch(info.ownerId).catch(() => null);
+        if (currentOwner?.voice.channelId === channelId) {
+            return interaction.reply({ content: '❌ صاحب الروم لسه موجود، مينفعش تاخد الملكية دلوقتي.', ephemeral: true });
+        }
+        const { getJoinToCreateConfig, saveJoinToCreateConfig } = await import('../../utils/database.js');
+        const config = await getJoinToCreateConfig(client, interaction.guild.id);
+        const current = config.temporaryChannels?.[channelId];
+        if (!current || current.ownerId !== info.ownerId) {
+            return interaction.reply({ content: '❌ حد استلم ملكية الروم بالفعل. جرب تاني.', ephemeral: true });
+        }
+        current.ownerId = interaction.user.id;
+        current.trustedUserIds = Array.isArray(current.trustedUserIds)
+            ? current.trustedUserIds.filter(id => id !== interaction.user.id)
+            : [];
+        await saveJoinToCreateConfig(client, interaction.guild.id, config);
+        await channel.permissionOverwrites.edit(interaction.user.id, {
+            ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: true
+        });
+        await channel.permissionOverwrites.edit(info.ownerId, {
+            ViewChannel: null, Connect: null, Speak: null, PrioritySpeaker: null, MoveMembers: false
+        });
+        return interaction.reply({ content: `👑 <@${interaction.user.id}> استلم ملكية الروم!`, ephemeral: false });
+    }
+
+    if (action === 'voice_transfer' || action === 'voice_trust' || action === 'voice_untrust') {
+        if (info.ownerId !== interaction.user.id) {
+            return interaction.reply({ content: '❌ التحكم متاح لصاحب الروم فقط.', ephemeral: true });
+        }
+        const select = new UserSelectMenuBuilder()
+            .setCustomId(`voice_select_${action.replace('voice_', '')}:${channelId}`)
+            .setPlaceholder(
+                action === 'voice_transfer' ? 'اختار المالك الجديد' :
+                action === 'voice_trust' ? 'اختار العضو اللي هتعمله Trust' : 'اختار العضو اللي هتلغي عنه Trust'
+            )
+            .setMinValues(1)
+            .setMaxValues(1);
+        return interaction.reply({
+            content: action === 'voice_transfer' ? '👑 اختار العضو اللي هتنقل له ملكية الروم:' :
+                action === 'voice_trust' ? '🛡️ اختار عضو من السيرفر عشان تسمح له يدخل والروم مقفول:' :
+                '🚫 اختار العضو اللي عايز تلغي عنه Trust:',
+            components: [new ActionRowBuilder().addComponents(select)],
+            ephemeral: true
+        });
+    }
+
+    if (info.ownerId !== interaction.user.id) {
+        return interaction.reply({ content: '❌ التحكم متاح لصاحب الروم فقط.', ephemeral: true });
+    }
     const everyone = interaction.guild.roles.everyone;
     const overwrite = channel.permissionOverwrites.cache.get(everyone.id);
 
@@ -36,9 +89,7 @@ async function execute(interaction, client, args) {
             voice_rename: { title: 'Rename Voice Room', label: 'New room name', placeholder: 'Enter the new room name', customId: 'voice_modal_rename', maxLength: 100 },
             voice_limit: { title: 'Set Voice Limit', label: 'Member limit (0-99)', placeholder: 'Enter a number from 0 to 99', customId: 'voice_modal_limit', maxLength: 2 },
             voice_kick: { title: 'Kick Member', label: 'Member ID or mention', placeholder: 'Enter member ID or mention', customId: 'voice_modal_kick', maxLength: 25 },
-            voice_transfer: { title: 'Transfer Room Ownership', label: 'New owner ID or mention', placeholder: 'Target must be inside your voice room', customId: 'voice_modal_transfer', maxLength: 25 },
-            voice_trust: { title: 'Trust a Member', label: 'Member ID or mention', placeholder: 'Member who can enter while locked', customId: 'voice_modal_trust', maxLength: 25 },
-            voice_untrust: { title: 'Remove Trusted Member', label: 'Member ID or mention', placeholder: 'Member to remove from trusted list', customId: 'voice_modal_untrust', maxLength: 25 }
+
         };
 
         const config = modalTypes[action];
@@ -68,5 +119,5 @@ async function execute(interaction, client, args) {
 
 export default [
     'voice_lock', 'voice_hide', 'voice_rename', 'voice_limit', 'voice_kick',
-    'voice_transfer', 'voice_trust', 'voice_untrust'
+    'voice_transfer', 'voice_trust', 'voice_untrust', 'voice_take_ownership'
 ].map(name => ({ name, execute }));
