@@ -206,6 +206,23 @@ load();
 
 export function mountDashboard(app, client) {
   const guildId = process.env.DASHBOARD_GUILD_ID || process.env.GUILD_ID;
+  client.once('ready', async () => {
+    try {
+      const saved = await getGuildConfig(client, guildId);
+      if (!saved.musicVoice?.enabled || !saved.musicVoice?.channelId || !client.riffy) return;
+      const guild = await client.guilds.fetch(guildId);
+      const channel = await guild.channels.fetch(saved.musicVoice.channelId).catch(() => null);
+      if (!channel?.isVoiceBased() || !channel.joinable) return;
+      const me = guild.members.me;
+      const textChannel = guild.systemChannel || guild.channels.cache.find(ch => ch.isTextBased() && ch.permissionsFor(me)?.has(PermissionFlagsBits.SendMessages));
+      if (!textChannel) return;
+      const music = getGuildMusicData(guildId);
+      music.twentyFourSeven = true;
+      client.riffy.createConnection({ guildId, voiceChannel: channel.id, textChannel: textChannel.id, deaf: true });
+    } catch (error) {
+      console.error('[SAYTARA dashboard] Failed to restore 24/7 voice connection:', error?.message || error);
+    }
+  });
   app.get('/dashboard', (req, res) => { res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate'); res.set('Pragma', 'no-cache'); res.set('Expires', '0'); res.type('html').send(dashboardPage()); });
   app.get('/dashboard/login', (req, res) => {
     const { clientId, clientSecret, redirectUri } = oauthConfig(req);
