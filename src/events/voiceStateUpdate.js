@@ -1,5 +1,4 @@
-import { ChannelType, PermissionFlagsBits } from 'discord.js';
-import {
+import { ChannelType, PermissionFlagsBits, EmbedBuilder } from 'discord.js';import {
     getJoinToCreateConfig, 
     registerTemporaryChannel, 
     unregisterTemporaryChannel,
@@ -90,6 +89,7 @@ if (now - lastCreation < VOICE_CREATE_COOLDOWN_MS) {
             if (member.voice.channel?.id !== channel.id) {
                 return;
             }
+            
 
             channelCreationCooldown.set(cooldownKey, now);
             trimCooldownMapIfNeeded();
@@ -221,6 +221,33 @@ userLimit: userLimit === 0 ? undefined : userLimit,
                 } else {
                     logger.debug(`Skipped moving ${member.id} to temporary channel ${tempChannel.id} because voice state changed`);
                 }
+                
+// Send welcome message in the temporary voice channel chat
+try {
+    const welcomeEmbed = new EmbedBuilder()
+        .setColor('#8B5CF6')
+        .setTitle('🎧 SAYTARA | Temporary Voice')
+        .setDescription(
+            `Welcome to your own voice channel!\n\n` +
+            `**👑 Room Owner:** <@${member.id}>\n` +
+            `**🔊 Room Name:** ${tempChannel.name}\n` +
+            `**👥 Members:** ${tempChannel.members.size}\n\n` +
+            `Enjoy your stay!`
+        )
+        .setThumbnail(member.user.displayAvatarURL())
+        .setFooter({ text: 'SAYTARA Voice System' })
+        .setTimestamp();
+
+    await tempChannel.send({
+        embeds: [welcomeEmbed]
+    });
+
+    logger.info(`Welcome message sent in voice channel ${tempChannel.id}`);
+
+} catch (error) {
+    logger.error(`Failed to send welcome message in voice channel ${tempChannel.id}:`, error);
+}
+
 
                 logger.info(`Created temporary voice channel ${tempChannel.name} (${tempChannel.id}) for user ${member.user.tag} in guild ${guild.name} with user limit ${userLimit}`);
 
