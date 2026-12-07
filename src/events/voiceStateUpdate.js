@@ -378,15 +378,17 @@ await tempChannel.send({
                 if (tempInfo?.ownerId) {
                     const ownerId = tempInfo.ownerId;
                     const everyoneOverwrite = channel.permissionOverwrites.cache.get(guildId);
-                    const trustedUserIds = [];
-                    const blockedUserIds = [];
+                    const trustedUserIds = new Set(Array.isArray(tempInfo.trustedUserIds) ? tempInfo.trustedUserIds : []);
+                    const blockedUserIds = new Set(Array.isArray(tempInfo.blockedUserIds) ? tempInfo.blockedUserIds : []);
 
                     for (const overwrite of channel.permissionOverwrites.cache.values()) {
                         if (overwrite.id === guildId || overwrite.id === ownerId) continue;
                         if (overwrite.deny.has(PermissionFlagsBits.Connect)) {
-                            blockedUserIds.push(overwrite.id);
+                            blockedUserIds.add(overwrite.id);
+                            trustedUserIds.delete(overwrite.id);
                         } else if (overwrite.allow.has(PermissionFlagsBits.Connect)) {
-                            trustedUserIds.push(overwrite.id);
+                            trustedUserIds.add(overwrite.id);
+                            blockedUserIds.delete(overwrite.id);
                         }
                     }
 
@@ -394,8 +396,8 @@ await tempChannel.send({
                     config.ownerProfiles[ownerId] = {
                         ...(config.ownerProfiles[ownerId] || {}),
                         customName: channel.name,
-                        trustedUserIds,
-                        blockedUserIds,
+                        trustedUserIds: [...trustedUserIds],
+                        blockedUserIds: [...blockedUserIds],
                         locked: Boolean(everyoneOverwrite?.deny.has(PermissionFlagsBits.Connect)),
                         hidden: Boolean(everyoneOverwrite?.deny.has(PermissionFlagsBits.ViewChannel)),
                         userLimit: channel.userLimit || 0,
