@@ -44,6 +44,9 @@ export default {
 
       logger.debug(`Message received from ${message.author.tag}: ${message.content}`);
 
+      const mafiaProcessed = await handleMafiaCommand(message, client);
+      if (mafiaProcessed) return;
+
       const countingProcessed = await handleCountingGame(message, client);
       if (countingProcessed) {
         return;
@@ -267,6 +270,16 @@ async function handlePrefixCommand(message, client) {
   } catch (error) {
     logger.error('Error handling prefix command:', error);
   }
+}
+
+
+async function handleMafiaCommand(message, client) {
+  const guildConfig = await getGuildConfig(client, message.guild.id);
+  const prefix = guildConfig?.prefix || getCommandPrefix();
+  const content = message.content.trim();
+  if (content !== `${prefix}مافيا` && content !== `${prefix}لعبة`) return false;
+  await startMafiaLobby(message);
+  return true;
 }
 
 async function handleCountingGame(message, client) {
