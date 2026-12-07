@@ -1,6 +1,7 @@
-import { Events, AuditLogEvent } from 'discord.js';
+import { Events, AuditLogEvent, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import { logEvent, EVENT_TYPES } from '../services/loggingService.js';
 import { logger } from '../utils/logger.js';
+import { getGuildConfig } from '../services/config/guildConfig.js';
 
 export default {
   name: Events.GuildMemberUpdate,
