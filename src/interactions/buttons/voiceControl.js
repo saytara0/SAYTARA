@@ -96,6 +96,7 @@ async function execute(interaction, client, args) {
         const modalTypes = {
             voice_rename: { title: 'Rename Voice Room', label: 'New room name', placeholder: 'Enter the new room name', customId: 'voice_modal_rename', maxLength: 100 },
             voice_limit: { title: 'Set Voice Limit', label: 'Member limit (0-99)', placeholder: 'Enter a number from 0 to 99', customId: 'voice_modal_limit', maxLength: 2 },
+            voice_bitrate: { title: 'Set Voice Bitrate', label: 'Bitrate in kbps (8-384)', placeholder: 'Enter a value from 8 to 384', customId: 'voice_modal_bitrate', maxLength: 3 },
 
         };
 
@@ -125,6 +126,6 @@ async function execute(interaction, client, args) {
 }
 
 export default [
-    'voice_lock', 'voice_hide', 'voice_rename', 'voice_limit',
+    'voice_lock', 'voice_hide', 'voice_rename', 'voice_limit', 'voice_bitrate',
     'voice_transfer', 'voice_trust', 'voice_untrust', 'voice_block', 'voice_unblock', 'voice_take_ownership'
 ].map(name => ({ name, execute }));
