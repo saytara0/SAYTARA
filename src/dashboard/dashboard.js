@@ -381,7 +381,7 @@ export function mountDashboard(app, client) {
       if (username && (username.length < 2 || username.length > 32)) return res.status(400).json({ error: 'اسم البوت يجب أن يكون بين 2 و32 حرفاً' });
       if (avatar) {
         if (typeof avatar !== 'string' || avatar.length > 4_300_000) return res.status(400).json({ error: 'حجم الصورة كبير جداً؛ الحد الأقصى 3MB' });
-        const match = avatar.match(/^data:image\\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/);
+        const match = avatar.match(/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/);
         if (!match) return res.status(400).json({ error: 'صيغة الصورة غير مدعومة؛ استخدم PNG أو JPG أو WEBP أو GIF' });
         const buffer = Buffer.from(match[2], 'base64');
         if (!buffer.length || buffer.length > 3 * 1024 * 1024) return res.status(400).json({ error: 'حجم الصورة يجب ألا يزيد عن 3MB' });
