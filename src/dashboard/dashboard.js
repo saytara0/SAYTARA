@@ -331,8 +331,11 @@ export function mountDashboard(app, client) {
     try {
       const guild = await client.guilds.fetch(guildId);
       const limit = Math.min(1000, Math.max(1, Number(req.query.limit) || 100));
-      const after = /^\\d{17,20}$/.test(String(req.query.after || '')) ? String(req.query.after) : undefined;
-      const fetched = await guild.members.fetch({ limit, ...(after ? { after } : {}) });
+      const search = String(req.query.search || '').trim().slice(0, 80);
+      const after = /^\d{17,20}$/.test(String(req.query.after || '')) ? String(req.query.after) : undefined;
+      const fetched = search
+        ? await guild.members.fetch({ query: search, limit: Math.min(limit, 100) })
+        : await guild.members.fetch({ limit, ...(after ? { after } : {}) });
       const members = [...fetched.values()].sort((a,b)=>a.id.localeCompare(b.id)).map(m => ({
         id:m.id, username:m.user.username, displayName:m.displayName, bot:m.user.bot,
         avatar:m.user.displayAvatarURL({size:64}), joinedAt:m.joinedAt?.toISOString() || null,
@@ -341,6 +344,31 @@ export function mountDashboard(app, client) {
       const lastId = members.at(-1)?.id || after || null;
       res.json({members, nextAfter:lastId, hasMore:members.length===limit});
     } catch (error) { res.status(500).json({error:error.message || 'تعذر تحميل الأعضاء'}); }
+  });
+  app.get('/dashboard/api/roles', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      await guild.roles.fetch();
+      const members = await getAllGuildMembers(guild);
+      const roles = guild.roles.cache.filter(r => r.id !== guild.id).map(role => ({
+        id: role.id, name: role.name, color: role.hexColor, position: role.position,
+        managed: role.managed, memberCount: members.filter(member => member.roles.cache.has(role.id)).length,
+      })).sort((a,b) => b.position-a.position);
+      res.json({ roles, memberCount: members.length });
+    } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل الرتب والأعضاء' }); }
+  });
+  app.get('/dashboard/api/roles/:roleId/members', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const role = await guild.roles.fetch(req.params.roleId).catch(() => null);
+      if (!role || role.id === guild.id) return res.status(404).json({ error: 'الرتبة غير موجودة' });
+      const members = await getAllGuildMembers(guild);
+      const matching = members.filter(member => member.roles.cache.has(role.id)).map(member => ({
+        id: member.id, username: member.user.username, displayName: member.displayName,
+        avatar: member.user.displayAvatarURL({ size: 64 }),
+      })).sort((a,b) => a.displayName.localeCompare(b.displayName));
+      res.json({ roleName: role.name, members: matching });
+    } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل أعضاء الرتبة' }); }
   });
   app.get('/dashboard/api/metadata', async (req, res) => {
     try {
@@ -352,6 +380,22 @@ export function mountDashboard(app, client) {
         roles: guild.roles.cache.filter(r => r.id !== guild.id && !r.managed).map(r => ({ id: r.id, name: r.name, position: r.position })).sort((a,b)=>b.position-a.position),
       });
     } catch { res.status(500).json({ error: 'تعذر تحميل القنوات والرتب' }); }
+  });
+  app.post('/dashboard/api/messages', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const actor = await guild.members.fetch(req.dashboardUser.id);
+      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server لإرسال رسائل من البوت' });
+      const { channelId, content } = req.body || {};
+      if (typeof content !== 'string' || !content.trim() || content.length > 2000) return res.status(400).json({ error: 'الرسالة مطلوبة وبحد أقصى 2000 حرف' });
+      const channel = await guild.channels.fetch(String(channelId || '')).catch(() => null);
+      if (!channel?.isTextBased() || !channel.guild || channel.guild.id !== guildId || typeof channel.send !== 'function') return res.status(400).json({ error: 'اختار قناة نصية صحيحة من نفس السيرفر' });
+      const me = guild.members.me;
+      const perms = channel.permissionsFor(me);
+      if (!perms?.has(PermissionFlagsBits.ViewChannel) || !perms?.has(PermissionFlagsBits.SendMessages)) return res.status(403).json({ error: 'البوت لا يملك صلاحية مشاهدة القناة وإرسال الرسائل فيها' });
+      const sent = await channel.send({ content: content.trim(), allowedMentions: { parse: [], repliedUser: false } });
+      res.json({ ok: true, messageId: sent.id, channelId: channel.id });
+    } catch (error) { res.status(400).json({ error: error.message || 'تعذر إرسال الرسالة' }); }
   });
   app.post('/dashboard/api/moderation', async (req, res) => {
     try {
@@ -438,6 +482,27 @@ export function mountDashboard(app, client) {
       else return res.status(400).json({ error: 'الإجراء أو القيمة غير صالحة' });
       res.json({ ok: true });
     } catch (error) { res.status(400).json({ error: error.message || 'تعذر تعديل مستوى العضو' }); }
+  });
+  app.get('/dashboard/api/games', async (req, res) => {
+    try {
+      const commands = [...(client.commands?.values?.() || [])]
+        .filter(command => command.category === 'Fun')
+        .map(command => {
+          const data = command.data?.toJSON?.() || {};
+          return { name: data.name || command.name || 'unknown', description: data.description || '', category: command.category || 'Fun' };
+        }).sort((a,b) => a.name.localeCompare(b.name));
+      res.json({ commands, mafia: getMafiaGameStatus(guildId) });
+    } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل الألعاب' }); }
+  });
+  app.post('/dashboard/api/games/mafia/cancel', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const actor = await guild.members.fetch(req.dashboardUser.id);
+      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });
+      const cancelled = await cancelMafiaGame(guildId, 'تم إلغاء اللعبة بواسطة إدارة SAYTARA CONTROL');
+      if (!cancelled) return res.status(404).json({ error: 'لا توجد لعبة مافيا نشطة' });
+      res.json({ ok: true });
+    } catch (error) { res.status(400).json({ error: error.message || 'تعذر إلغاء اللعبة' }); }
   });
   app.get('/dashboard/api/games/counting', async (req, res) => {
     try {
