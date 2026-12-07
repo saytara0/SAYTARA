@@ -116,12 +116,9 @@ if (now - lastCreation < VOICE_CREATE_COOLDOWN_MS) {
 
             if (channel.members.size === 0) {
                 await deleteTemporaryChannel(client, channel, state.guild.id);
-            } else if (tempChannelInfo.ownerId === member.id) {
-                const nextMember = channel.members.first();
-                if (nextMember) {
-                    await transferChannelOwnership(client, channel, state.guild.id, nextMember.id);
-                }
             }
+            // Keep the previous owner recorded when they leave. Members can claim
+            // the room with the Take Ownership button while the owner is absent.
         }
 
         async function handleVoiceMove(client, oldState, newState, config) {
@@ -131,12 +128,8 @@ if (now - lastCreation < VOICE_CREATE_COOLDOWN_MS) {
                 if (tempChannelInfo) {
                     if (oldState.channel.members.size === 0) {
                         await deleteTemporaryChannel(client, oldState.channel, oldState.guild.id);
-                    } else if (tempChannelInfo.ownerId === oldState.member.id) {
-                        const nextMember = oldState.channel.members.first();
-                        if (nextMember) {
-                            await transferChannelOwnership(client, oldState.channel, oldState.guild.id, nextMember.id);
-                        }
                     }
+                    // Ownership stays with the leaver until another member claims it.
                 }
             }
 
@@ -294,7 +287,12 @@ const row3 = new ActionRowBuilder().addComponents(
         .setCustomId(`voice_untrust:${tempChannel.id}`)
         .setLabel('Untrust')
         .setEmoji('🚫')
-        .setStyle(ButtonStyle.Danger)
+        .setStyle(ButtonStyle.Danger),
+    new ButtonBuilder()
+        .setCustomId(`voice_take_ownership:${tempChannel.id}`)
+        .setLabel('Take Ownership')
+        .setEmoji('👑')
+        .setStyle(ButtonStyle.Success)
 );
 
 await tempChannel.send({
