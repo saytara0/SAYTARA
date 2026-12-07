@@ -26,6 +26,8 @@ export default {
       }
 
       if (oldMember.nickname !== newMember.nickname) {
+        const nicknameAudit = await newMember.guild.fetchAuditLogs({ type: AuditLogEvent.MemberUpdate, limit: 5 }).catch(() => null);
+        const nicknameEntry = nicknameAudit?.entries?.find(item => item.target?.id === newMember.id && Date.now() - item.createdTimestamp < 10000);
         await logEvent({
           client: newMember.client,
           guildId: newMember.guild.id,
@@ -37,6 +39,8 @@ export default {
               `**ID:** \`${newMember.user.id}\``,
               `**Before:** ${oldMember.nickname || '*(no nickname)*'}`,
               `**After:** ${newMember.nickname || '*(no nickname)*'}`,
+              `**Action by:** ${nicknameEntry?.executor ? `${nicknameEntry.executor} (${nicknameEntry.executor.tag || nicknameEntry.executor.username})` : 'Unknown'}`,
+              `**Reason:** ${nicknameEntry?.reason || 'Not provided in Discord audit log'}`,
             ],
             thumbnail: newMember.user.displayAvatarURL({ dynamic: true }),
             userId: newMember.user.id,
