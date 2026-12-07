@@ -44,7 +44,7 @@ export default {
                 const tempInfo = config.temporaryChannels[newState.channelId];
                 const blockedIds = Array.isArray(tempInfo.blockedUserIds) ? tempInfo.blockedUserIds : [];
                 if (blockedIds.includes(userId)) {
-                    await newState.disconnect('Blocked by the temporary voice room owner').catch(() => {});
+                    await newState.member.voice.disconnect('Blocked by the temporary voice room owner').catch(() => {});
                     await newState.member.send('⛔ صاحب الروم مانعك من دخول الروم الصوتي ده. مش هتقدر تدخل إلا لما يعملك Unblock.').catch(() => {});
                     return;
                 }
