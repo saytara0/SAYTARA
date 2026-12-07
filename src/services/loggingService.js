@@ -11,7 +11,13 @@ import {
   splitComparisonFields,
 } from '../utils/logging/logEmbeds.js';
 
-const LOG_DESTINATIONS = ['audit', 'applications', 'reports'];
+const LOG_DESTINATIONS = ['audit', 'applications', 'reports', 'voice', 'warnings', 'bans', 'timeouts', 'roles'];
+
+const DEFAULT_LOG_CHANNELS = {
+  audit: '1567723424321896478', voice: '1567724889886957678',
+  warnings: '1567724942429135098', bans: '1567724992777691265',
+  timeouts: '1567725045693030510', roles: '1567725437357002772',
+};
 
 const EVENT_TYPES = {
   MODERATION_BAN: 'moderation.ban',
@@ -26,6 +32,9 @@ const EVENT_TYPES = {
   MODERATION_UNLOCK: 'moderation.unlock',
   MODERATION_DM: 'moderation.dm',
   MODERATION_CONFIG: 'moderation.config',
+  VOICE_JOIN: 'voice.join', VOICE_LEAVE: 'voice.leave', VOICE_MOVE: 'voice.move',
+  VOICE_BLOCK: 'voice.block', VOICE_UNBLOCK: 'voice.unblock',
+  VOICE_ROOM_UPDATE: 'voice.room.update', VOICE_OWNER_TRANSFER: 'voice.owner.transfer',
 
   LEVELING_LEVELUP: 'leveling.levelup',
   LEVELING_MILESTONE: 'leveling.milestone',
@@ -75,6 +84,9 @@ const EVENT_COLORS = {
   'moderation.unlock': 0x2ecc71,
   'moderation.dm': 0x3498db,
   'moderation.config': 0x5865F2,
+  'voice.join': 0x2ecc71, 'voice.leave': 0xe74c3c, 'voice.move': 0x3498db,
+  'voice.block': 0xe74c3c, 'voice.unblock': 0x2ecc71,
+  'voice.room.update': 0x5865F2, 'voice.owner.transfer': 0x9b59b6,
   'leveling.levelup': 0x00ff00,
   'leveling.milestone': 0xFFD700,
   'message.delete': 0x8b0000,
@@ -115,6 +127,9 @@ const EVENT_ICONS = {
   'moderation.unlock': '🔓',
   'moderation.dm': '✉️',
   'moderation.config': '⚙️',
+  'voice.join': '🎙️', 'voice.leave': '📤', 'voice.move': '🔀',
+  'voice.block': '⛔', 'voice.unblock': '✅',
+  'voice.room.update': '🎛️', 'voice.owner.transfer': '👑',
   'leveling.levelup': '📈',
   'leveling.milestone': '🏆',
   'message.delete': '❌',
@@ -149,23 +164,28 @@ const CATEGORY_DESTINATION = {
 
 export function resolveLogChannel(config, destination) {
   const channels = config?.logging?.channels || {};
-  if (destination && channels[destination]) {
-    return channels[destination];
-  }
-  if (destination === 'audit') {
-    return channels.audit ?? config?.logging?.channelId ?? config?.logChannelId ?? null;
-  }
-  return channels[destination] ?? null;
+  if (destination && channels[destination]) return channels[destination];
+  if (destination === 'audit') return channels.audit ?? config?.logging?.channelId ?? config?.logChannelId ?? DEFAULT_LOG_CHANNELS.audit;
+  return channels[destination] ?? DEFAULT_LOG_CHANNELS[destination] ?? null;
 }
 
 export function getIgnoreList(config) {
   return config?.logging?.ignore ?? config?.logIgnore ?? { users: [], channels: [] };
 }
 
+function getDefaultDestinationForEvent(eventType) {
+  if (!eventType) return null;
+  if (eventType.startsWith('voice.')) return 'voice';
+  if (eventType.startsWith('role.')) return 'roles';
+  if (eventType === 'moderation.warn') return 'warnings';
+  if (eventType === 'moderation.ban' || eventType === 'moderation.unban') return 'bans';
+  if (eventType === 'moderation.timeout' || eventType === 'moderation.untimeout') return 'timeouts';
+  return 'audit';
+}
+
 export function isEventEnabled(config, eventType) {
-  if (!config?.logging?.enabled) {
-    return false;
-  }
+  const fallbackDestination = getDefaultDestinationForEvent(eventType);
+  if (!config?.logging?.enabled && !DEFAULT_LOG_CHANNELS[fallbackDestination]) return false;
 
   if (!eventType || typeof eventType !== 'string') {
     return false;
@@ -191,7 +211,7 @@ function getLogChannelForEvent(config, eventType, overrideChannelId = null) {
   }
 
   const category = eventType?.split('.')[0];
-  const destination = CATEGORY_DESTINATION[category] || 'audit';
+  const destination = getDefaultDestinationForEvent(eventType) || CATEGORY_DESTINATION[category] || 'audit';
   return resolveLogChannel(config, destination);
 }
 
