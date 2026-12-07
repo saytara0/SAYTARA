@@ -18,7 +18,7 @@ export async function handleQuickModerationCommands(message, client) {
   const match = content.match(/^!?([^\s]+)(?:\s+([\s\S]*))?$/u);
   if (!match) return false;
 
-  const command = COMMANDS.get(match[1].toLowerCase());
+  const command = COMMANDS.get(match[2].replace(/^!/, '').toLowerCase());
   if (!command) return false;
 
   const requiredPermission = command === 'untimeout'
