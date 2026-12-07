@@ -38,15 +38,6 @@ async function execute(interaction, client, args) {
             return interaction.reply({ content: limit === 0 ? '✅ تم إزالة حد الأعضاء.' : `✅ الحد الأقصى للروم أصبح ${limit} أعضاء.`, ephemeral: true });
         }
 
-        if (customId === 'voice_modal_kick') {
-            const memberId = extractMemberId(value);
-            if (!/^\d{17,20}$/.test(memberId)) return interaction.reply({ content: '❌ اكتب ID صحيح أو اعمل منشن للعضو.', ephemeral: true });
-            const member = await interaction.guild.members.fetch(memberId).catch(() => null);
-            if (!member || member.voice.channelId !== channelId) return interaction.reply({ content: '❌ العضو مش موجود في رومك الصوتي.', ephemeral: true });
-            if (member.id === info.ownerId) return interaction.reply({ content: '❌ مينفعش تطرد نفسك من الروم.', ephemeral: true });
-            await member.voice.disconnect('Removed by temporary voice room owner');
-            return interaction.reply({ content: `✅ تم إخراج <@${member.id}> من الروم.`, ephemeral: true });
-        }
 
         if (customId === 'voice_modal_transfer') {
             const memberId = extractMemberId(value);
@@ -67,7 +58,7 @@ async function execute(interaction, client, args) {
             current.trustedUserIds = Array.isArray(current.trustedUserIds) ? current.trustedUserIds.filter(id => id !== newOwner.id && id !== interaction.user.id) : [];
             await saveJoinToCreateConfig(client, interaction.guild.id, config);
             await channel.permissionOverwrites.edit(newOwner.id, {
-                ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: true
+                ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: false
             });
             await channel.permissionOverwrites.edit(interaction.user.id, {
                 ViewChannel: null, Connect: null, Speak: null, PrioritySpeaker: null, MoveMembers: false
@@ -114,7 +105,6 @@ async function execute(interaction, client, args) {
 export default [
     { name: 'voice_modal_rename', execute },
     { name: 'voice_modal_limit', execute },
-    { name: 'voice_modal_kick', execute },
     { name: 'voice_modal_transfer', execute },
     { name: 'voice_modal_trust', execute },
     { name: 'voice_modal_untrust', execute }
