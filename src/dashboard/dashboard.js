@@ -36,7 +36,11 @@ function readSignedValue(value) {
 function cookies(req) {
   return Object.fromEntries(String(req.headers.cookie || '').split(';').map((part) => {
     const index = part.indexOf('=');
-    return index < 0 ? ['', ''] : [part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())];
+    if (index < 0) return ['', ''];
+    const raw = part.slice(index + 1).trim();
+    let decoded = raw;
+    try { decoded = decodeURIComponent(raw); } catch {}
+    return [part.slice(0, index).trim(), decoded];
   }).filter(([key]) => key));
 }
 
@@ -178,7 +182,7 @@ export function mountDashboard(app, client) {
       if (!allowed) return res.status(403).send('حسابك لا يملك صلاحية إدارة سيرفر SAYTARA.');
       const avatar = user.avatar ? 'https://cdn.discordapp.com/avatars/' + user.id + '/' + user.avatar + '.png?size=128' : null;
       const session = { user: { id: user.id, username: user.global_name || user.username, avatar }, expiresAt: Date.now() + SESSION_TTL * 1000 };
-      setCookie(res, COOKIE, signedValue(JSON.stringify(session)), SESSION_TTL);
+      setCookie(res, COOKIE, signedValue(JSON.stringify(session)), SESSION_TTL, 'None');
       res.redirect('/dashboard');
     } catch (error) {
       res.status(500).send('تعذر تسجيل الدخول. ارجع للوحة وحاول مرة أخرى.');
