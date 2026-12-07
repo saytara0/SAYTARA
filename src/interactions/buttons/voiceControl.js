@@ -1,5 +1,6 @@
 import { PermissionFlagsBits, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, UserSelectMenuBuilder } from 'discord.js';
 import { getTemporaryChannelInfo } from '../../utils/database.js';
+import { logEvent, EVENT_TYPES } from '../../services/loggingService.js';
 
 async function execute(interaction, client, args) {
     const [channelId] = args;
@@ -42,6 +43,7 @@ async function execute(interaction, client, args) {
         await channel.permissionOverwrites.edit(info.ownerId, {
             ViewChannel: null, Connect: null, Speak: null, PrioritySpeaker: null, MoveMembers: false
         });
+        await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_OWNER_TRANSFER, data: { title: 'Voice room ownership claimed', quoted: false, lines: [`**Room:** ${channel}`, `**New owner:** <@${interaction.user.id}>`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Claimed ownership using the voice panel'] } });
         return interaction.reply({ content: `👑 <@${interaction.user.id}> استلم ملكية الروم!`, ephemeral: false });
     }
 
@@ -79,6 +81,7 @@ async function execute(interaction, client, args) {
         if (action === 'voice_lock') {
             const locked = overwrite?.deny.has(PermissionFlagsBits.Connect) ?? false;
             await channel.permissionOverwrites.edit(everyone.id, { Connect: locked ? null : false });
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_ROOM_UPDATE, data: { title: locked ? 'Voice room unlocked' : 'Voice room locked', quoted: false, lines: [`**Room:** ${channel}`, `**Action by:** <@${interaction.user.id}>`, `**Reason:** ${locked ? 'Owner unlocked the room' : 'Owner locked the room'}`] } });
             return interaction.reply({ content: locked ? '🔓 تم فتح الروم.' : '🔒 تم قفل الروم. الأعضاء الموثوق بهم ما زال بإمكانهم الدخول.', ephemeral: true });
         }
 
@@ -86,6 +89,7 @@ async function execute(interaction, client, args) {
             const hidden = overwrite?.deny.has(PermissionFlagsBits.ViewChannel) ?? false;
             await channel.permissionOverwrites.edit(everyone.id, { ViewChannel: hidden ? null : false });
             if (!hidden) await channel.permissionOverwrites.edit(info.ownerId, { ViewChannel: true });
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_ROOM_UPDATE, data: { title: hidden ? 'Voice room shown' : 'Voice room hidden', quoted: false, lines: [`**Room:** ${channel}`, `**Action by:** <@${interaction.user.id}>`, `**Reason:** ${hidden ? 'Owner made the room visible' : 'Owner hid the room'}`] } });
             return interaction.reply({ content: hidden ? '👁️ الروم أصبح ظاهرًا.' : '🙈 تم إخفاء الروم.', ephemeral: true });
         }
 
