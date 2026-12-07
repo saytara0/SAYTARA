@@ -6,7 +6,7 @@ import { getLevelingConfig, saveLevelingConfig, getLeaderboard, setUserLevel, ad
 import { getCountingGameConfig, activateCountingGame, disableCountingGame, resetCountingGame, getCountingSystemChoices } from '../services/countingGameService.js';
 import { getGuildMusicData } from '../services/music/playerStore.js';
 import { getMafiaGameStatus, cancelMafiaGame, startMafiaLobby } from '../services/mafiaGameService.js';
-import { getSaytaraGamesStatus, startEditBattle, startMindGames, stopSaytaraGame } from '../services/saytaraGamesService.js';
+import { getSaytaraGamesStatus, startEditBattle, startMindGames, startArabicFilmGame, startArabicImageGame, getCustomGameContent, saveCustomGameContent, stopSaytaraGame } from '../services/saytaraGamesService.js';
 import { commandAliases } from '../config/commands/commandAliases.js';
 import { getServerCounters, saveServerCounters, updateCounter, COUNTER_TYPE_CONFIG } from '../services/serverstatsService.js';
 import { getJoinToCreateConfig, saveJoinToCreateConfig } from '../utils/database.js';
@@ -185,6 +185,15 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}.shell{
 <div class="card"><h2>الألعاب الموجودة في البوت</h2><p>الألعاب والأوامر الترفيهية المسجلة في نسخة SAYTARA الحالية.</p><div id="gameCatalog" class="two">تحميل...</div></div><div class="card"><h2>حالة لعبة المافيا</h2><div class="field"><label>قناة بدء لعبة المافيا</label><select id="mafiaChannel"></select></div><div class="row"><button class="btn" id="startMafia">بدء لعبة المافيا</button><button class="btn danger" id="cancelMafia" disabled>إلغاء اللعبة الحالية</button></div><div id="mafiaStatus" class="notice">تحميل حالة اللعبة...</div></div>
 <div class="card"><h2>🎬 SAYTARA EDIT BATTLE</h2><p>تحدي إيديتس أسبوعي أو فوري: يختار البوت ثيم عشوائي، يستقبل روابط المشاركات، ثم يفتح التصويت ويحسب نقاط الفائزين.</p><div class="field"><label>قناة التحدي</label><select id="saytaraGameChannel"></select></div><div class="row"><button class="btn" id="startEditBattle">بدء تحدي الإيديت</button><button class="btn danger" id="stopSaytaraGame">إيقاف اللعبة النشطة</button></div><div class="notice" id="editBattleStatus">تحميل حالة التحدي...</div><p class="muted">أوامر Discord: <code>!editbattle</code> لبدء التحدي، <code>!تسليم رابط</code> للمشاركة، <code>!تصويت</code> لفتح التصويت.</p></div>
 <div class="card"><h2>🧠 SAYTARA MIND GAMES</h2><p>أسئلة ذكاء ومعلومات عامة للمجتمع كله. كل إجابة صحيحة تمنح 20 نقطة.</p><div class="field"><label>قناة الأسئلة</label><select id="mindGamesChannel"></select></div><div class="row"><button class="btn" id="startMindGames">تشغيل جولة أسئلة</button></div><div class="notice" id="mindGamesStatus">تحميل حالة اللعبة...</div><p class="muted">أمر Discord: <code>!mindgames</code> أو <code>!سؤال</code>. لعرض النقاط: <code>!نقاط</code>.</p></div>
+
+<div class="card"><h2>🎞️ ألعاب التخمين المخصصة</h2><p>أضف أفلامك وإيموجيزك وصور الأفلام أو المسلسلات بنفسك. الأسئلة تُحفظ في قاعدة بيانات السيرفر وتظهر عشوائياً للاعبين.</p>
+<div class="field"><label>قناة تشغيل ألعاب التخمين</label><select id="customGamesChannel"></select></div>
+<div class="two">
+ <div class="card" style="margin:0"><h2>😀 خمن الفيلم من الإيموجي</h2><div class="field"><label>اسم الفيلم</label><input id="customEmojiFilm" maxlength="100" placeholder="مثال: عسل أسود"></div><div class="field"><label>الإيموجيز</label><input id="customEmojiValue" maxlength="200" placeholder="مثال: 🍯 ⚫ 😂"></div><button class="btn" id="addCustomEmoji">إضافة لغز</button><div id="customEmojiList" class="muted" style="margin-top:12px">تحميل...</div></div>
+ <div class="card" style="margin:0"><h2>🖼️ خمن الفيلم أو المسلسل من الصورة</h2><div class="field"><label>اسم الفيلم أو المسلسل (الإجابة)</label><input id="customImageTitle" maxlength="100" placeholder="مثال: بالطو"></div><div class="field"><label>اختار صورة من جهازك</label><input id="customImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></div><div class="notice">الصورة تُرفع إلى قناة تخزين خاصة مخفية عن أعضاء السيرفر. الحد الأقصى 3.5MB للصورة.</div><button class="btn" id="addCustomImage">رفع الصورة وإضافة السؤال</button><div id="customImageList" class="muted" style="margin-top:12px">تحميل...</div></div>
+</div>
+<div class="row" style="margin-top:14px"><button class="btn" id="startCustomEmojiGame">تشغيل خمن الفيلم بالإيموجي</button><button class="btn secondary" id="startCustomImageGame">تشغيل خمن الفيلم/المسلسل بالصورة</button></div>
+</div>
 <div class="card"><h2>🏆 ترتيب نقاط الألعاب</h2><div id="saytaraGameLeaderboard" class="muted">تحميل...</div></div></section>
 <section id="voice" class="section"><div class="card"><h2>التحكم في الروم الصوتي</h2><p>اختار أي روم صوتي في السيرفر وخلي البوت يدخل فيه. وضع 24/7 يمنعه من الخروج عند انتهاء الموسيقى أو الـ Queue.</p>
 <div class="field"><label>الروم الصوتي</label><select id="voiceChannel"></select></div>
@@ -617,6 +626,72 @@ export function mountDashboard(app, client) {
       else return res.status(400).json({ error: 'الإجراء أو القيمة غير صالحة' });
       res.json({ ok: true });
     } catch (error) { res.status(400).json({ error: error.message || 'تعذر تعديل مستوى العضو' }); }
+  });
+
+  app.get('/dashboard/api/games/custom', async (req,res) => {
+    try { res.json(await getCustomGameContent(client,guildId)); }
+    catch(error){ res.status(500).json({error:error.message||'تعذر تحميل أسئلة الألعاب'}); }
+  });
+  app.post('/dashboard/api/games/custom', async (req,res) => {
+    try {
+      const guild=await client.guilds.fetch(guildId); const actor=await guild.members.fetch(req.dashboardUser.id);
+      if(!actor.permissions.has(PermissionFlagsBits.ManageGuild)&&actor.id!==guild.ownerId)return res.status(403).json({error:'تحتاج صلاحية Manage Server'});
+      const saved=await saveCustomGameContent(client,guildId,req.body||{});
+      res.json({ok:true,...saved});
+    } catch(error){res.status(400).json({error:error.message||'تعذر حفظ أسئلة الألعاب'});}
+  });
+  app.post('/dashboard/api/games/custom/image/upload', async (req,res) => {
+    try {
+      const guild=await client.guilds.fetch(guildId); const actor=await guild.members.fetch(req.dashboardUser.id);
+      if(!actor.permissions.has(PermissionFlagsBits.ManageGuild)&&actor.id!==guild.ownerId)return res.status(403).json({error:'تحتاج صلاحية Manage Server'});
+      const dataUrl=String(req.body?.dataUrl||'');
+      const match=dataUrl.match(/^data:image\\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/i);
+      if(!match)return res.status(400).json({error:'اختار صورة PNG أو JPG أو WEBP أو GIF صحيحة'});
+      const buffer=Buffer.from(match[2],'base64');
+      if(!buffer.length||buffer.length>3.5*1024*1024)return res.status(400).json({error:'حجم الصورة يجب ألا يتجاوز 3.5MB'});
+      if(!guild.members.me?.permissions.has(PermissionFlagsBits.ManageChannels))return res.status(403).json({error:'البوت يحتاج صلاحية Manage Channels لإنشاء قناة تخزين الصور الخاصة'});
+      let assets=await guild.channels.fetch();
+      let assetChannel=assets.find(ch=>ch.type===0&&ch.name==='saytara-game-assets');
+      if(!assetChannel){
+        assetChannel=await guild.channels.create({
+          name:'saytara-game-assets',type:0,topic:'Private storage for SAYTARA custom game images',
+          permissionOverwrites:[
+            {id:guild.id,deny:[PermissionFlagsBits.ViewChannel]},
+            {id:client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.AttachFiles,PermissionFlagsBits.ReadMessageHistory]}
+          ]
+        });
+      }
+      const perms=assetChannel.permissionsFor(guild.members.me);
+      if(!perms?.has(PermissionFlagsBits.ViewChannel)||!perms?.has(PermissionFlagsBits.SendMessages)||!perms?.has(PermissionFlagsBits.AttachFiles))return res.status(403).json({error:'البوت لا يملك صلاحية رفع الصور في قناة التخزين'});
+      const ext=match[1].toLowerCase()==='jpeg'?'jpg':match[1].toLowerCase();
+      const safeName=String(req.body?.fileName||'saytara-game-image').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,60);
+      const sent=await assetChannel.send({files:[{attachment:buffer,name:safeName+'.'+ext}]});
+      const attachment=sent.attachments.first();
+      if(!attachment?.url)return res.status(500).json({error:'تم رفع الصورة لكن تعذر الحصول على رابطها'});
+      res.json({ok:true,imageUrl:attachment.url,assetMessageId:sent.id});
+    } catch(error){res.status(400).json({error:error.message||'تعذر رفع الصورة'});}
+  });
+  app.post('/dashboard/api/games/custom/start-emoji', async (req,res) => {
+    try {
+      const guild=await client.guilds.fetch(guildId); const actor=await guild.members.fetch(req.dashboardUser.id);
+      if(!actor.permissions.has(PermissionFlagsBits.ManageGuild)&&actor.id!==guild.ownerId)return res.status(403).json({error:'تحتاج صلاحية Manage Server'});
+      const channel=await guild.channels.fetch(String(req.body?.channelId||'')).catch(()=>null);
+      if(!channel?.isTextBased()||channel.guildId!==guildId)return res.status(400).json({error:'اختار قناة نصية صحيحة'});
+      const perms=channel.permissionsFor(guild.members.me);
+      if(!perms?.has(PermissionFlagsBits.ViewChannel)||!perms?.has(PermissionFlagsBits.SendMessages)||!perms?.has(PermissionFlagsBits.EmbedLinks))return res.status(403).json({error:'البوت يحتاج صلاحيات مشاهدة القناة وإرسال الرسائل والروابط المضمنة'});
+      const result=await startArabicFilmGame(channel,client);if(!result.ok)return res.status(409).json({error:result.error});res.json({ok:true});
+    } catch(error){res.status(400).json({error:error.message||'تعذر تشغيل لعبة الإيموجي'});}
+  });
+  app.post('/dashboard/api/games/custom/start-image', async (req,res) => {
+    try {
+      const guild=await client.guilds.fetch(guildId); const actor=await guild.members.fetch(req.dashboardUser.id);
+      if(!actor.permissions.has(PermissionFlagsBits.ManageGuild)&&actor.id!==guild.ownerId)return res.status(403).json({error:'تحتاج صلاحية Manage Server'});
+      const channel=await guild.channels.fetch(String(req.body?.channelId||'')).catch(()=>null);
+      if(!channel?.isTextBased()||channel.guildId!==guildId)return res.status(400).json({error:'اختار قناة نصية صحيحة'});
+      const perms=channel.permissionsFor(guild.members.me);
+      if(!perms?.has(PermissionFlagsBits.ViewChannel)||!perms?.has(PermissionFlagsBits.SendMessages)||!perms?.has(PermissionFlagsBits.EmbedLinks))return res.status(403).json({error:'البوت يحتاج صلاحيات مشاهدة القناة وإرسال الرسائل والروابط المضمنة'});
+      const result=await startArabicImageGame(channel,client);if(!result.ok)return res.status(409).json({error:result.error});res.json({ok:true});
+    } catch(error){res.status(400).json({error:error.message||'تعذر تشغيل لعبة الصور'});}
   });
   app.get('/dashboard/api/games', async (req, res) => {
     try {
