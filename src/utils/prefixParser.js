@@ -166,9 +166,15 @@ export function mapArgumentsToOptions(args, commandData) {
 
   for (let i = 0; i < Math.min(currentArgs.length, optionDefs.length); i++) {
     const optionDef = optionDefs[i];
-    const value = currentArgs[i];
-    
+    // A trailing string option (usually "reason") should preserve the full
+    // remaining message instead of being cut off at the first word.
+    const isLastOption = i === optionDefs.length - 1;
+    const value = optionDef.type === 3 && isLastOption
+      ? currentArgs.slice(i).join(' ')
+      : currentArgs[i];
+
     options[optionDef.name] = value;
+    if (optionDef.type === 3 && isLastOption) break;
   }
 
   const missing = [];
