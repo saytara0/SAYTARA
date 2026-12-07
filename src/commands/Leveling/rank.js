@@ -1,7 +1,7 @@
 import { SlashCommandBuilder, EmbedBuilder, MessageFlags } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 import { TitanBotError, ErrorTypes } from '../../utils/errorHandler.js';
-import { getUserLevelData, getLevelingConfig, getXpForLevel } from '../../services/leveling/leveling.js';
+import { getUserLevelData, getLevelingConfig, getXpForLevel, getLeaderboard } from '../../services/leveling/leveling.js';
 
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 export default {
@@ -62,6 +62,10 @@ export default {
       totalXp: userData?.totalXp ?? 0
     };
 
+    const leaderboard = await getLeaderboard(client, interaction.guildId, 100);
+    const rankIndex = leaderboard.findIndex((entry) => entry.userId === targetUser.id);
+    const rankText = rankIndex >= 0 ? `#${rankIndex + 1}` : 'غير مصنف بعد';
+
     const xpNeeded = getXpForLevel(safeUserData.level + 1);
     const progress = xpNeeded > 0 ? Math.floor((safeUserData.xp / xpNeeded) * 100) : 0;
     const progressBar = createProgressBar(progress, 20);
@@ -70,6 +74,11 @@ export default {
       .setTitle(`${member.displayName}'s Rank`)
       .setThumbnail(member.displayAvatarURL({ dynamic: true }))
       .addFields(
+        {
+          name: 'Server Rank',
+          value: rankText,
+          inline: true
+        },
         {
           name: 'Level',
           value: safeUserData.level.toString(),
