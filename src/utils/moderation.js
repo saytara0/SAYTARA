@@ -40,9 +40,9 @@ async function buildModerationLogData(client, event) {
   const lines = [];
   if (event.target) lines.push(formatLogLine('Target', event.target));
   if (event.executor) lines.push(formatLogLine('Action by', event.executor));
-  const reasonText = event.reason || 'No reason provided';
-  const reason = reasonText.length > 900 ? `${reasonText.substring(0, 897)}...` : reasonText;
-  lines.push(formatLogLine('Reason', reason));
+  const reasonText = String(event.reason || 'No reason provided').trim();
+  // Keep the reason in a dedicated, easy-to-find embed field.
+  const reason = reasonText.length > 1000 ? `${reasonText.substring(0, 997)}...` : reasonText;
   if (event.duration) {
     lines.push(formatLogLine('Duration', event.duration));
   }
@@ -65,6 +65,7 @@ async function buildModerationLogData(client, event) {
     title,
     lines,
     meta,
+    blockFields: [{ name: '📝 Action Reason', value: reason || 'No reason provided', inline: false }],
     userId: event.metadata?.userId || targetId || undefined,
     thumbnail: targetUser?.displayAvatarURL({ extension: 'png', size: 256 }) || undefined,
     author: executorUser ? {
