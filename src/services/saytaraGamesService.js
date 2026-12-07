@@ -150,7 +150,7 @@ export async function startArabicImageGame(channel,client){
  const item=content.imageQuestions[Math.floor(Math.random()*content.imageQuestions.length)];
  const game={type:'arabicimage',guildId:channel.guildId,channelId:channel.id,channel,answer:item.title,phase:'guessing'};
  games.set(key(channel.guildId),game);
- await channel.send({embeds:[new EmbedBuilder().setColor(0xa78bfa).setTitle('🖼️ خمن الفيلم أو المسلسل من الصورة').setDescription('**إيه اسم العمل ده؟**\\n\\n⏳ معاكم **30 ثانية** — أول إجابة صحيحة تكسب **20 نقطة** 🏆').setImage(item.imageUrl)]});
+ await channel.send({embeds:[new EmbedBuilder().setColor(0xa78bfa).setTitle('🖼️ خمن الفيلم أو المسلسل من الصورة').setDescription('**إيه اسم العمل ده؟**\n\n⏳ معاكم **30 ثانية** — أول إجابة صحيحة تكسب **20 نقطة** 🏆').setImage(item.imageUrl)]});
  game.timer=setTimeout(async()=>{if(games.get(key(game.guildId))!==game)return;games.delete(key(game.guildId));await channel.send('⏰ الوقت انتهى! الإجابة كانت: **'+game.answer+'** 🎬');},30_000);
  return {ok:true};
 }
@@ -159,7 +159,8 @@ export async function handleArabicFilmGuess(message){
  if(!game||!['arabicfilm','arabicimage'].includes(game.type)||game.phase!=='guessing'||message.channel.id!==game.channelId)return false;
  const guess=normalizeFilmAnswer(message.content);
  if(!guess)return false;
- if(!game.round.answers.some(answer=>normalizeFilmAnswer(answer)===guess))return false;
+ const accepted=game.type==='arabicimage'?normalizeFilmAnswer(game.answer)===guess:game.round.answers.some(answer=>normalizeFilmAnswer(answer)===guess);
+ if(!accepted)return false;
  clear(game);games.delete(key(game.guildId));addScore(game.guildId,message.author.id,20);
  await message.channel.send('🎉 برافو <@'+message.author.id+'>! الإجابة صح: **'+game.answer+'** — كسبت **20 نقطة** 🏆');
  return true;
