@@ -269,7 +269,7 @@ $('customEmojiList').onclick=async e=>{
 $('addCustomImage').onclick=async()=>{
  const title=$('customImageTitle').value.trim(),file=$('customImageFile').files?.[0];
  if(!title||!file)return toast('اكتب اسم الفيلم أو المسلسل واختار الصورة');
- if(!/^image\\/(png|jpeg|webp|gif)$/i.test(file.type))return toast('اختار صورة PNG أو JPG أو WEBP أو GIF');
+ if(!/^image\/(png|jpeg|webp|gif)$/i.test(file.type))return toast('اختار صورة PNG أو JPG أو WEBP أو GIF');
  if(file.size>3.5*1024*1024)return toast('الصورة أكبر من 3.5MB');
  const btn=$('addCustomImage');btn.disabled=true;
  try{
@@ -690,7 +690,7 @@ export function mountDashboard(app, client) {
       const guild=await client.guilds.fetch(guildId); const actor=await guild.members.fetch(req.dashboardUser.id);
       if(!actor.permissions.has(PermissionFlagsBits.ManageGuild)&&actor.id!==guild.ownerId)return res.status(403).json({error:'تحتاج صلاحية Manage Server'});
       const dataUrl=String(req.body?.dataUrl||'');
-      const match=dataUrl.match(/^data:image\\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/i);
+      const match=dataUrl.match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/i);
       if(!match)return res.status(400).json({error:'اختار صورة PNG أو JPG أو WEBP أو GIF صحيحة'});
       const buffer=Buffer.from(match[2],'base64');
       if(!buffer.length||buffer.length>3.5*1024*1024)return res.status(400).json({error:'حجم الصورة يجب ألا يتجاوز 3.5MB'});
