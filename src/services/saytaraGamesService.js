@@ -116,7 +116,7 @@ const arabicFilmRounds = [
  {emojis:'🌪️🏙️',answers:['هي فوضى']}
 ];
 function normalizeFilmAnswer(value){
- return String(value||'').toLowerCase().normalize('NFKD').replace(/[\\u064B-\\u065F\\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ىي]/g,'ي').replace(/[^\\p{L}\\p{N}]+/gu,'').trim();
+ return String(value||'').toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ىي]/g,'ي').replace(/[^\p{L}\p{N}]+/gu,'').trim();
 }
 export async function startArabicFilmGame(channel){
  if(active(channel.guildId))return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
