@@ -88,12 +88,63 @@ async function handleQuickShortcuts(message, client) {
       await message.channel.send('❌ نظام الليفل مش متفعل في السيرفر.');
       return true;
     }
+
     const data = await getUserLevelData(client, message.guild.id, message.author.id);
     const nextLevelXp = getXpForLevel(data.level + 1);
-    const progress = Math.max(0, Math.min(100, Math.floor((data.xp / nextLevelXp) * 100)));
+
+    // "تقييم" displays the server leaderboard and highlights the member who requested it.
+    if (['تقييم', 'تقيم'].includes(shortcut)) {
+      const leaderboard = await getLeaderboard(client, message.guild.id, 100);
+      if (leaderboard.length === 0) {
+        await message.channel.send('لسه مفيش أعضاء كسبوا XP. ابدأوا النشاط عشان يظهر الترتيب هنا!');
+        return true;
+      }
+
+      const myRank = leaderboard.findIndex(entry => entry.userId === message.author.id) + 1;
+      const rows = await Promise.all(leaderboard.map(async (entry, index) => {
+        const member = await message.guild.members.fetch(entry.userId).catch(() => null);
+        const name = member ? member.displayName : entry.username;
+        const marker = entry.userId === message.author.id ? ' 👈 **أنت**' : '';
+        const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
+        return `${medal} **${name}** — Level ${entry.level} · ${entry.totalXp} XP${marker}`;
+      }));
+
+      const embeds = [];
+      for (let i = 0; i < rows.length; i += 20) {
+        const chunk = rows.slice(i, i + 20);
+        const embed = createEmbed({
+          title: i === 0 ? '🏆 ترتيب الليفل في السيرفر' : '🏆 تكملة ترتيب الليفل',
+          description: chunk.join('\\n'),
+          color: 'success'
+        });
+        if (i === 0) {
+          embed.addFields({
+            name: 'ترتيبك أنت',
+            value: myRank > 0 ? `أنت رقم **#${myRank}** من بين الأعضاء اللي عندهم XP.` : 'لسه معندكش ترتيب — ابعت رسائل واكسب XP.'
+          });
+        }
+        embeds.push(embed);
+      }
+      await message.channel.send({ embeds });
+      return true;
+    }
+
+    // "لفل" shows the caller's level; rank aliases keep the detailed rank card.
+    if (shortcut === 'لفل') {
+      await message.channel.send({
+        embeds: [createEmbed({
+          title: `⭐ Level — ${message.member?.displayName || message.author.username}`,
+          description: `**الليفل بتاعك:** ${data.level}\\n**XP الحالي:** ${data.xp}/${nextLevelXp}\\n**إجمالي XP:** ${data.totalXp}`,
+          color: 'success'
+        }).setThumbnail(message.author.displayAvatarURL({ size: 256, dynamic: true }))]
+      });
+      return true;
+    }
+
     const leaderboard = await getLeaderboard(client, message.guild.id, 100);
     const rankIndex = leaderboard.findIndex(entry => entry.userId === message.author.id);
     const rankText = rankIndex >= 0 ? `#${rankIndex + 1}` : 'غير مصنف بعد';
+    const progress = Math.max(0, Math.min(100, Math.floor((data.xp / nextLevelXp) * 100)));
     const barLength = 20;
     const filled = Math.round((progress / 100) * barLength);
     const progressBar = '█'.repeat(filled) + '░'.repeat(barLength - filled);
