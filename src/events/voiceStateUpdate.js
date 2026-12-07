@@ -228,7 +228,7 @@ userLimit: userLimit === 0 ? undefined : userLimit,
                         },
                         {
                             id: guild.id,
-                            allow: ['Connect', 'Speak', ...(ownerProfile.hidden ? [] : ['ViewChannel'])],
+                            allow: ['Speak', ...(!(ownerProfile.locked || ownerProfile.hidden) ? ['Connect'] : []), ...(!ownerProfile.hidden ? ['ViewChannel'] : [])],
                             deny: ['MoveMembers', ...(ownerProfile.locked || ownerProfile.hidden ? ['Connect'] : []), ...(ownerProfile.hidden ? ['ViewChannel'] : [])]
                         },
                         ...(Array.isArray(ownerProfile.trustedUserIds) ? ownerProfile.trustedUserIds : []).filter(id => id !== member.id).map(id => ({
