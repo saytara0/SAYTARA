@@ -58,13 +58,12 @@ export async function submitEdit(message,url){
  if(!/^https?:\/\//i.test(url)||url.length>500)return message.reply('ابعت رابط صحيح يبدأ بـ https:// أو http://');
  if(g.submissions.has(message.author.id))return message.reply('أنت سلّمت مشاركة بالفعل. مش مسموح بأكتر من مشاركة.');
  g.submissions.set(message.author.id,{url,name:message.member?.displayName||message.author.username});
- addScore(g.guildId,message.author.id,10);
  await message.reply('✅ تم استلام مشاركتك في SAYTARA EDIT BATTLE!');
  return true;
 }
 export async function startMindGames(channel){
  if(active(channel.guildId))return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
- const question=questions[Math.floor(Math.random()*questions.length)];
+ const source=questions[Math.floor(Math.random()*questions.length)];const question={q:source.q,a:[...source.a],correct:source.correct};const shuffled=question.a.map((text,index)=>({text,correct:index===question.correct})).sort(()=>Math.random()-0.5);question.a=shuffled.map(item=>item.text);question.correct=shuffled.findIndex(item=>item.correct);
  const game={type:'mindgames',guildId:channel.guildId,channelId:channel.id,channel,question,answers:new Map()};
  games.set(key(channel.guildId),game);
  const buttons=question.a.map((answer,i)=>new ButtonBuilder().setCustomId('saytara_game:answer:'+channel.guildId+':'+i).setLabel(answer).setStyle(ButtonStyle.Secondary));
