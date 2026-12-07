@@ -1,5 +1,9 @@
-import { getTemporaryChannelInfo } from '../../utils/database.js';
+import { getTemporaryChannelInfo, getJoinToCreateConfig, saveJoinToCreateConfig } from '../../utils/database.js';
 import { sanitizeInput } from '../../utils/validation.js';
+
+function extractMemberId(value) {
+    return value.match(/^<@!?(\d+)>$/)?.[1] || value.trim();
+}
 
 async function execute(interaction, client, args) {
     const [channelId] = args;
@@ -15,18 +19,17 @@ async function execute(interaction, client, args) {
     }
 
     const value = interaction.fields.getTextInputValue('value').trim();
+    const customId = interaction.customId.split(':')[0];
 
     try {
-        if (interaction.customId.startsWith('voice_modal_rename:')) {
+        if (customId === 'voice_modal_rename') {
             const name = sanitizeInput(value, 100).replace(/[\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim();
-            if (!name) {
-                return interaction.reply({ content: '❌ اكتب اسم صحيح للروم.', ephemeral: true });
-            }
+            if (!name) return interaction.reply({ content: '❌ اكتب اسم صحيح للروم.', ephemeral: true });
             await channel.setName(name);
             return interaction.reply({ content: `✅ تم تغيير اسم الروم إلى **${name}**.`, ephemeral: true });
         }
 
-        if (interaction.customId.startsWith('voice_modal_limit:')) {
+        if (customId === 'voice_modal_limit') {
             if (!/^\d{1,2}$/.test(value) || Number(value) > 99) {
                 return interaction.reply({ content: '❌ اكتب رقم من 0 إلى 99. الرقم 0 يعني بدون حد.', ephemeral: true });
             }
@@ -35,20 +38,68 @@ async function execute(interaction, client, args) {
             return interaction.reply({ content: limit === 0 ? '✅ تم إزالة حد الأعضاء.' : `✅ الحد الأقصى للروم أصبح ${limit} أعضاء.`, ephemeral: true });
         }
 
-        if (interaction.customId.startsWith('voice_modal_kick:')) {
-            const memberId = value.match(/^<@!?(\d+)>$/)?.[1] || value;
-            if (!/^\d{17,20}$/.test(memberId)) {
-                return interaction.reply({ content: '❌ اكتب ID صحيح أو اعمل منشن للعضو.', ephemeral: true });
-            }
+        if (customId === 'voice_modal_kick') {
+            const memberId = extractMemberId(value);
+            if (!/^\d{17,20}$/.test(memberId)) return interaction.reply({ content: '❌ اكتب ID صحيح أو اعمل منشن للعضو.', ephemeral: true });
             const member = await interaction.guild.members.fetch(memberId).catch(() => null);
-            if (!member || member.voice.channelId !== channelId) {
-                return interaction.reply({ content: '❌ العضو مش موجود في رومك الصوتي.', ephemeral: true });
-            }
-            if (member.id === info.ownerId) {
-                return interaction.reply({ content: '❌ مينفعش تطرد نفسك من الروم.', ephemeral: true });
-            }
+            if (!member || member.voice.channelId !== channelId) return interaction.reply({ content: '❌ العضو مش موجود في رومك الصوتي.', ephemeral: true });
+            if (member.id === info.ownerId) return interaction.reply({ content: '❌ مينفعش تطرد نفسك من الروم.', ephemeral: true });
             await member.voice.disconnect('Removed by temporary voice room owner');
             return interaction.reply({ content: `✅ تم إخراج <@${member.id}> من الروم.`, ephemeral: true });
+        }
+
+        if (customId === 'voice_modal_transfer') {
+            const memberId = extractMemberId(value);
+            if (!/^\d{17,20}$/.test(memberId)) return interaction.reply({ content: '❌ اكتب ID صحيح أو اعمل منشن للعضو.', ephemeral: true });
+            if (memberId === interaction.user.id) return interaction.reply({ content: '❌ أنت بالفعل صاحب الروم.', ephemeral: true });
+            const newOwner = await interaction.guild.members.fetch(memberId).catch(() => null);
+            if (!newOwner || newOwner.voice.channelId !== channelId) {
+                return interaction.reply({ content: '❌ لازم العضو يكون موجود داخل نفس الروم الصوتي.', ephemeral: true });
+            }
+
+            const config = await getJoinToCreateConfig(client, interaction.guild.id);
+            const current = config.temporaryChannels?.[channelId];
+            if (!current || current.ownerId !== interaction.user.id) {
+                return interaction.reply({ content: '❌ ملكية الروم اتغيرت بالفعل. افتح اللوحة من جديد.', ephemeral: true });
+            }
+
+            current.ownerId = newOwner.id;
+            current.trustedUserIds = Array.isArray(current.trustedUserIds) ? current.trustedUserIds.filter(id => id !== newOwner.id && id !== interaction.user.id) : [];
+            await saveJoinToCreateConfig(client, interaction.guild.id, config);
+            await channel.permissionOverwrites.edit(newOwner.id, {
+                ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: true
+            });
+            await channel.permissionOverwrites.edit(interaction.user.id, { MoveMembers: false });
+            return interaction.reply({ content: `👑 تم نقل ملكية الروم إلى <@${newOwner.id}> بنجاح.`, ephemeral: true });
+        }
+
+        if (customId === 'voice_modal_trust' || customId === 'voice_modal_untrust') {
+            const memberId = extractMemberId(value);
+            if (!/^\d{17,20}$/.test(memberId)) return interaction.reply({ content: '❌ اكتب ID صحيح أو اعمل منشن للعضو.', ephemeral: true });
+            if (memberId === info.ownerId) return interaction.reply({ content: '❌ صاحب الروم مش محتاج Trust.', ephemeral: true });
+            const member = await interaction.guild.members.fetch(memberId).catch(() => null);
+            if (!member) return interaction.reply({ content: '❌ العضو مش موجود في السيرفر.', ephemeral: true });
+
+            const config = await getJoinToCreateConfig(client, interaction.guild.id);
+            const current = config.temporaryChannels?.[channelId];
+            if (!current || current.ownerId !== interaction.user.id) {
+                return interaction.reply({ content: '❌ ملكية الروم اتغيرت بالفعل. افتح اللوحة من جديد.', ephemeral: true });
+            }
+            const trusted = new Set(Array.isArray(current.trustedUserIds) ? current.trustedUserIds : []);
+
+            if (customId === 'voice_modal_trust') {
+                trusted.add(memberId);
+                current.trustedUserIds = [...trusted];
+                await saveJoinToCreateConfig(client, interaction.guild.id, config);
+                await channel.permissionOverwrites.edit(memberId, { ViewChannel: true, Connect: true });
+                return interaction.reply({ content: `🛡️ تم إعطاء <@${memberId}> صلاحية Trust. يقدر يدخل حتى والروم مقفول.`, ephemeral: true });
+            }
+
+            trusted.delete(memberId);
+            current.trustedUserIds = [...trusted];
+            await saveJoinToCreateConfig(client, interaction.guild.id, config);
+            await channel.permissionOverwrites.edit(memberId, { Connect: null, ViewChannel: null });
+            return interaction.reply({ content: `🚫 تم إلغاء Trust عن <@${memberId}>.`, ephemeral: true });
         }
 
         return interaction.reply({ content: '❌ النموذج غير معروف.', ephemeral: true });
@@ -61,5 +112,8 @@ async function execute(interaction, client, args) {
 export default [
     { name: 'voice_modal_rename', execute },
     { name: 'voice_modal_limit', execute },
-    { name: 'voice_modal_kick', execute }
+    { name: 'voice_modal_kick', execute },
+    { name: 'voice_modal_transfer', execute },
+    { name: 'voice_modal_trust', execute },
+    { name: 'voice_modal_untrust', execute }
 ];
