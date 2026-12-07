@@ -183,6 +183,19 @@ async function handlePrefixCommand(message, client) {
     }
 
     let { commandName, args } = parsed;
+    const configuredShortcut = guildConfig?.customShortcuts?.[commandName];
+    if (configuredShortcut && configuredShortcut.enabled !== false) {
+      if (configuredShortcut.action === 'message') {
+        const response = String(configuredShortcut.response || '').replaceAll('{user}', '<@' + message.author.id + '>').replaceAll('{server}', message.guild.name).replaceAll('{channel}', '<#' + message.channel.id + '>');
+        if (response) await message.channel.send({ content: response.slice(0, 2000), allowedMentions: { parse: [], repliedUser: false } });
+        return;
+      }
+      if (configuredShortcut.action === 'command' && configuredShortcut.command) {
+        commandName = configuredShortcut.command;
+        const fixedArgs = Array.isArray(configuredShortcut.args) ? configuredShortcut.args : [];
+        args = [...fixedArgs, ...args];
+      }
+    }
     const musicPrefixShortcut = commandName.toLowerCase();
     const MUSIC_PREFIX_SHORTCUTS = new Set(['leave', 'pause', 'resume', 'skip', 'stop', 'volume']);
     if (MUSIC_PREFIX_SHORTCUTS.has(musicPrefixShortcut)) {
@@ -192,7 +205,7 @@ async function handlePrefixCommand(message, client) {
 
     logger.info(`Prefix command detected: ${commandName}, args: ${args.join(', ')}`);
 
-    const resolvedCommandName = resolveCommandAlias(commandName);
+    const resolvedCommandName = guildConfig?.commandAliasOverrides?.[commandName] || resolveCommandAlias(commandName);
     logger.info(`Resolved command name: ${resolvedCommandName}`);
     const command = client.commands.get(resolvedCommandName);
 
