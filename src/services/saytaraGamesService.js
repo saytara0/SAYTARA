@@ -46,6 +46,7 @@ export async function startEditBattle(channel,host){
  const theme=themes[Math.floor(Math.random()*themes.length)];
  const game={type:'editbattle',guildId:channel.guildId,channelId:channel.id,channel,hostId:host?.id||null,theme,phase:'lobby',players:new Map(),submissions:new Map(),votes:new Map(),lobbyEndsAt:Date.now()+30_000};
  games.set(key(channel.guildId),game);
+ game.awaitingSubmissions=new Set();
  game.message=await channel.send({embeds:[editBattleLobbyEmbed(game,30)],components:editBattleLobbyButtons(game)});
  game.countdownInterval=setInterval(async()=>{
   if(games.get(key(game.guildId))!==game||game.phase!=='lobby')return;
@@ -83,9 +84,9 @@ async function finishEditBattle(game){
 export async function submitEdit(message,url){
  const g=active(message.guild.id);
  if(!g||g.type!=='editbattle'||g.phase!=='submissions')return false;
- const attachment=[...message.attachments.values()].find(a=>a.contentType?.startsWith('video/')||/\\.(mp4|mov|webm|m4v)$/i.test(a.name||''));
- const submissionUrl=(url||'').trim()||attachment?.url||'';
- if(!/^https?:\\/\\//i.test(submissionUrl)||submissionUrl.length>5000){
+ const attachment=[...message.attachments.values()].find(a=>a.contentType?.startsWith('video/')||/\.(mp4|mov|webm|m4v)$/i.test(a.name||''));
+ const submissionUrl=(url||'').trim()||attachment?.url||( /^https?:\\/\\//i.test(message.content.trim()) ? message.content.trim() : '');
+ if(!/^https?:\/\//i.test(submissionUrl)||submissionUrl.length>5000){
   if(g.awaitingSubmissions?.has(message.author.id)) await message.reply('📩 ابعت فيديو مرفق أو رابط يبدأ بـ http:// أو https://.');
   return Boolean(g.awaitingSubmissions?.has(message.author.id));
  }
