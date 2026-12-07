@@ -1,5 +1,6 @@
 // xpSystem.js
 
+import { EmbedBuilder } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 import { getLevelingConfig, getXpForLevel, getUserLevelData, saveUserLevelData } from './leveling.js';
 import { logEvent, EVENT_TYPES } from '../loggingService.js';
@@ -125,13 +126,25 @@ async function sendLevelUpAnnouncement(guild, member, levelData, config) {
       return;
     }
 
-    const message = config.levelUpMessage
+    const message = String(config.levelUpMessage || '{user} just reached Level {level}!')
       .replace(/{user}/g, member.toString())
       .replace(/{level}/g, levelData.level)
       .replace(/{xp}/g, levelData.xp)
       .replace(/{xpNeeded}/g, getXpForLevel(levelData.level + 1));
 
-    await levelUpChannel.send(message).catch(error => {
+    const avatarUrl = member.displayAvatarURL({ size: 512, extension: 'png' });
+    const announcement = new EmbedBuilder()
+      .setColor('#8B5CF6')
+      .setAuthor({
+        name: `${member.displayName} just reached Level ${levelData.level}`,
+        iconURL: avatarUrl,
+      })
+      .setDescription(`${message}\n\n**Every level brings you closer to the top.**\nEarn your place. Rule your craft.`)
+      .setThumbnail(avatarUrl)
+      .setFooter({ text: 'SAYTARA • LEVEL UP' })
+      .setTimestamp();
+
+    await levelUpChannel.send({ embeds: [announcement] }).catch(error => {
       logger.error(`Failed to send level up message in channel ${levelUpChannel.id}:`, error);
     });
   } catch (error) {
