@@ -53,7 +53,7 @@ export async function handleQuickModerationCommands(message, client) {
       return true;
     }
 
-    const reasonText = (match[2] || '')
+    const reasonText = (match[3] || '')
       .replace(/<@!?\d+>/g, '')
       .trim();
     const reason = reasonText || ({
