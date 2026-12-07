@@ -28,13 +28,13 @@ export function getSaytaraGamesStatus(guildId){
 export async function startEditBattle(channel,host){
  const existing=active(channel.guildId);if(existing)return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
  const theme=themes[Math.floor(Math.random()*themes.length)];
- const game={type:'editbattle',guildId:channel.guildId,channelId:channel.id,hostId:host.id,theme,phase:'submissions',submissions:new Map(),votes:new Map()};
+ const game={type:'editbattle',guildId:channel.guildId,channelId:channel.id,channel,hostId:host.id,theme,phase:'submissions',submissions:new Map(),votes:new Map()};
  games.set(key(channel.guildId),game);
  game.message=await channel.send({embeds:[new EmbedBuilder().setColor(0x8b5cf6).setTitle('🎬 SAYTARA EDIT BATTLE').setDescription('**التحدي:** '+theme+'\n\nقدّم شغلك بالأمر `!تسليم رابط_الإيديت` خلال 10 دقائق. بعد كده صاحب التحدي يكتب `!تصويت` لفتح التصويت.\n\nالفائز يحصل على **100 نقطة** والمشاركة **10 نقاط**.').setFooter({text:'SAYTARA · Keep Editing. Stay Creative.'})]});
  game.timer=setTimeout(()=>finishSubmissions(game).catch(()=>{}),10*60*1000);
  return {ok:true,theme};
 }
-async function finishSubmissions(game){
+export async function startEditVoting(guildId, actorId){const game=active(guildId);if(!game||game.type!=='editbattle'||game.phase!=='submissions')return {ok:false,error:'لا يوجد تحدي إيديت مفتوح للتصويت.'};if(game.hostId!==actorId)return {ok:false,error:'صاحب التحدي أو الإدارة فقط يقدروا يفتحوا التصويت.'};clear(game);await finishSubmissions(game);return {ok:true};}\nasync function finishSubmissions(game){
  if(games.get(key(game.guildId))!==game||game.phase!=='submissions')return;
  if(!game.submissions.size){games.delete(key(game.guildId));return game.channel?.send('⌛ انتهى تحدي الإيديت من غير مشاركات.');}
  game.phase='voting';game.votes=new Map();
@@ -65,7 +65,7 @@ export async function submitEdit(message,url){
 export async function startMindGames(channel){
  if(active(channel.guildId))return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
  const question=questions[Math.floor(Math.random()*questions.length)];
- const game={type:'mindgames',guildId:channel.guildId,channelId:channel.id,question,answers:new Map()};
+ const game={type:'mindgames',guildId:channel.guildId,channelId:channel.id,channel,question,answers:new Map()};
  games.set(key(channel.guildId),game);
  const buttons=question.a.map((answer,i)=>new ButtonBuilder().setCustomId('saytara_game:answer:'+channel.guildId+':'+i).setLabel(answer).setStyle(ButtonStyle.Secondary));
  game.message=await channel.send({embeds:[new EmbedBuilder().setColor(0x06b6d4).setTitle('🧠 SAYTARA MIND GAMES').setDescription('**'+question.q+'**\n\nاختار إجابتك من الأزرار — معاك 20 ثانية!\nكل إجابة صحيحة = 20 نقطة.')],components:row(buttons)});
