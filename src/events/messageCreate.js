@@ -81,7 +81,7 @@ async function handleQuickShortcuts(message, client) {
     return true;
   }
 
-  if (shortcut === 'rank') {
+  if (['rank', 'رانك', 'تقييم', 'تقيم', 'لفل'].includes(shortcut)) {
     if (!(await enforceRankCommandChannel(message))) return true;
     const config = await getLevelingConfig(client, message.guild.id);
     if (!config?.enabled) {
