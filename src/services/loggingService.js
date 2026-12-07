@@ -11,11 +11,12 @@ import {
   splitComparisonFields,
 } from '../utils/logging/logEmbeds.js';
 
-const LOG_DESTINATIONS = ['audit', 'applications', 'reports', 'voice', 'warnings', 'bans', 'timeouts', 'roles'];
+const LOG_DESTINATIONS = ['audit', 'applications', 'reports', 'voice', 'warnings', 'bans', 'kicks', 'timeouts', 'roles'];
 
 const DEFAULT_LOG_CHANNELS = {
   audit: '1567723424321896478', voice: '1567724889886957678',
   warnings: '1567724942429135098', bans: '1567724992777691265',
+  kicks: '1579449282233376838',
   timeouts: '1567725045693030510', roles: '1567725437357002772',
 };
 
@@ -179,6 +180,7 @@ function getDefaultDestinationForEvent(eventType) {
   if (eventType.startsWith('role.')) return 'roles';
   if (eventType === 'moderation.warn') return 'warnings';
   if (eventType === 'moderation.ban' || eventType === 'moderation.unban') return 'bans';
+  if (eventType === 'moderation.kick') return 'kicks';
   if (eventType === 'moderation.timeout' || eventType === 'moderation.untimeout') return 'timeouts';
   return CATEGORY_DESTINATION[eventType.split('.')[0]] || 'audit';
 }
