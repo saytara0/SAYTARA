@@ -1,5 +1,6 @@
 import { getTemporaryChannelInfo, getJoinToCreateConfig, saveJoinToCreateConfig } from '../../utils/database.js';
 import { sanitizeInput } from '../../utils/validation.js';
+import { logEvent, EVENT_TYPES } from '../../services/loggingService.js';
 
 function extractMemberId(value) {
     return value.match(/^<@!?(\d+)>$/)?.[1] || value.trim();
@@ -26,6 +27,7 @@ async function execute(interaction, client, args) {
             const name = sanitizeInput(value, 100).replace(/[\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim();
             if (!name) return interaction.reply({ content: '❌ اكتب اسم صحيح للروم.', ephemeral: true });
             await channel.setName(name);
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_ROOM_UPDATE, data: { title: 'Voice room renamed', quoted: false, lines: [`**Room:** ${channel}`, `**New name:** ${name}`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Room owner changed the room name'] } });
             return interaction.reply({ content: `✅ تم تغيير اسم الروم إلى **${name}**.`, ephemeral: true });
         }
 
@@ -35,6 +37,7 @@ async function execute(interaction, client, args) {
             }
             const limit = Number(value);
             await channel.setUserLimit(limit);
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_ROOM_UPDATE, data: { title: 'Voice room limit changed', quoted: false, lines: [`**Room:** ${channel}`, `**New limit:** ${limit === 0 ? 'Unlimited' : limit}`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Room owner changed the user limit'] } });
             return interaction.reply({ content: limit === 0 ? '✅ تم إزالة حد الأعضاء.' : `✅ الحد الأقصى للروم أصبح ${limit} أعضاء.`, ephemeral: true });
         }
 
@@ -63,6 +66,7 @@ async function execute(interaction, client, args) {
             await channel.permissionOverwrites.edit(interaction.user.id, {
                 ViewChannel: null, Connect: null, Speak: null, PrioritySpeaker: null, MoveMembers: false
             });
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_OWNER_TRANSFER, data: { title: 'Voice room ownership transferred', quoted: false, lines: [`**Room:** ${channel}`, `**Previous owner:** <@${interaction.user.id}>`, `**New owner:** <@${newOwner.id}>`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Owner transferred the room using the voice panel'] } });
             return interaction.reply({ content: `👑 تم نقل ملكية الروم إلى <@${newOwner.id}> بنجاح.`, ephemeral: true });
         }
 
@@ -85,6 +89,7 @@ async function execute(interaction, client, args) {
                 current.trustedUserIds = [...trusted];
                 await saveJoinToCreateConfig(client, interaction.guild.id, config);
                 await channel.permissionOverwrites.edit(memberId, { ViewChannel: true, Connect: true });
+                await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_ROOM_UPDATE, data: { title: 'Member trusted in voice room', quoted: false, userId: memberId, lines: [`**Room:** ${channel}`, `**Member:** <@${memberId}>`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Trusted by room owner'] } });
                 return interaction.reply({ content: `🛡️ تم إعطاء <@${memberId}> صلاحية Trust. يقدر يدخل حتى والروم مقفول.`, ephemeral: true });
             }
 
@@ -92,6 +97,7 @@ async function execute(interaction, client, args) {
             current.trustedUserIds = [...trusted];
             await saveJoinToCreateConfig(client, interaction.guild.id, config);
             await channel.permissionOverwrites.edit(memberId, { Connect: null, ViewChannel: null });
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_ROOM_UPDATE, data: { title: 'Voice room trust removed', quoted: false, userId: memberId, lines: [`**Room:** ${channel}`, `**Member:** <@${memberId}>`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Trust removed by room owner'] } });
             return interaction.reply({ content: `🚫 تم إلغاء Trust عن <@${memberId}>.`, ephemeral: true });
         }
 
