@@ -67,7 +67,7 @@ function oauthConfig(req) {
 }
 
 function dashboardPage() {
-  return String.raw\`<!doctype html>
+  return String.raw`<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -119,7 +119,7 @@ $('addRole').onclick=()=>role('add');$('removeRole').onclick=()=>role('remove');
 $('saveLogs').onclick=async()=>{const channels={};document.querySelectorAll('[data-log]').forEach(el=>channels[el.dataset.log]=el.value||null);try{await api('/settings',{method:'POST',body:JSON.stringify({logging:{channels}})});$('logStatus').textContent='تم الحفظ بنجاح';toast('تم حفظ قنوات السجلات')}catch(e){toast(e.message)}};
 $('logout').onclick=async()=>{await fetch('/dashboard/logout',{method:'POST'});location.reload()};
 load();
-</script></body></html>\`;
+</script></body></html>`;
 }
 
 export function mountDashboard(app, client) {
