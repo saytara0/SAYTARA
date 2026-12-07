@@ -62,10 +62,10 @@ export default {
         let durationMs;
         let durationDisplay;
         if (interaction._isPrefixCommand) {
-            const match = String(rawDuration || "").trim().match(/^(\\d+)\\s*(s|m|h|d|w)$/i);
+            const match = String(rawDuration || "").trim().match(/^(\d+)\s*(s|m|h|d|w)$/i);
             if (!match) {
                 await InteractionHelper.safeEditReply(interaction, {
-                    content: "❌ اكتب المدة بالشكل الصحيح: \`30s\` للثواني، \`1m\` للدقيقة، \`2h\` للساعات، \`1d\` لليوم، \`1w\` للأسبوع.",
+                    content: "❌ اكتب المدة بالشكل الصحيح: `30s` للثواني، `1m` للدقيقة، `2h` للساعات، `1d` لليوم، `1w` للأسبوع.",
                 });
                 return;
             }
