@@ -4,7 +4,8 @@ import {
     EmbedBuilder,
     ActionRowBuilder,
     ButtonBuilder,
-    ButtonStyle
+    ButtonStyle,
+    AuditLogEvent
 } from 'discord.js';
 import {
     getJoinToCreateConfig,
@@ -16,6 +17,7 @@ import {
 import { sanitizeInput } from '../utils/validation.js';
 import { logger } from '../utils/logger.js';
 import { handleMusicVoiceState } from '../services/music/musicVoiceState.js';
+import { logEvent, EVENT_TYPES } from '../services/loggingService.js';
 
 const channelCreationCooldown = new Map();
 const VOICE_CREATE_COOLDOWN_MS = 2000;
@@ -37,6 +39,7 @@ export default {
         cleanupCooldownEntries();
 
         try {
+            await logVoiceStateChange(oldState, newState, client);
             const config = await getJoinToCreateConfig(client, guildId);
 
             // Enforce owner-managed blocks whenever someone enters a temporary room.
@@ -399,6 +402,29 @@ await tempChannel.send({
         }
     }
 };
+
+async function logVoiceStateChange(oldState, newState, client) {
+    const guild = newState.guild || oldState.guild; const member = newState.member || oldState.member;
+    if (!guild || !member) return;
+    let eventType = null; let actionLabel = ''; let auditType = null;
+    if (!oldState.channel && newState.channel) { eventType = EVENT_TYPES.VOICE_JOIN; actionLabel = 'Joined voice channel'; }
+    else if (oldState.channel && !newState.channel) { eventType = EVENT_TYPES.VOICE_LEAVE; actionLabel = 'Left voice channel'; auditType = AuditLogEvent.MemberDisconnect; }
+    else if (oldState.channel && newState.channel && oldState.channelId !== newState.channelId) { eventType = EVENT_TYPES.VOICE_MOVE; actionLabel = 'Moved voice channel'; auditType = AuditLogEvent.MemberMove; }
+    if (!eventType) return;
+    let executor = member.user; let reason = eventType === EVENT_TYPES.VOICE_JOIN ? 'Joined by themselves' : 'Left by themselves';
+    if (auditType) {
+      const logs = await guild.fetchAuditLogs({ type: auditType, limit: 5 }).catch(() => null);
+      const entry = logs?.entries?.find(item => item.target?.id === member.id && Date.now() - item.createdTimestamp < 10000);
+      if (entry) { executor = entry.executor || executor; reason = entry.reason || (auditType === AuditLogEvent.MemberDisconnect ? 'Disconnected by moderator (no reason supplied)' : 'Moved by moderator (no reason supplied)'); }
+    }
+    await logEvent({ client, guildId: guild.id, eventType, data: { title: actionLabel, quoted: false, userId: member.id, lines: [
+      `**Member:** ${member.user} (${member.user.tag})`,
+      `**From:** ${oldState.channel ? `${oldState.channel} (${oldState.channel.name})` : 'Not connected'}`,
+      `**To:** ${newState.channel ? `${newState.channel} (${newState.channel.name})` : 'Not connected'}`,
+      `**Action by:** ${executor ? `${executor} (${executor.tag || executor.username})` : 'Unknown'}`,
+      `**Reason:** ${reason}`,
+    ] }});
+}
 
 function sanitizeVoiceChannelName(inputName) {
     const safeName = sanitizeInput(String(inputName || ''), MAX_CHANNEL_NAME_LENGTH)
