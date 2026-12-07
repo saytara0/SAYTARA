@@ -94,7 +94,7 @@ async function handleQuickShortcuts(message, client) {
 
     // "تقييم" displays the server leaderboard and highlights the member who requested it.
     if (['تقييم', 'تقيم'].includes(shortcut)) {
-      const leaderboard = await getLeaderboard(client, message.guild.id, 100);
+      const leaderboard = await getLeaderboard(client, message.guild.id, 1000);
       if (leaderboard.length === 0) {
         await message.channel.send('لسه مفيش أعضاء كسبوا XP. ابدأوا النشاط عشان يظهر الترتيب هنا!');
         return true;
@@ -125,7 +125,10 @@ async function handleQuickShortcuts(message, client) {
         }
         embeds.push(embed);
       }
-      await message.channel.send({ embeds });
+      // Discord allows at most 10 embeds per message.
+      for (let i = 0; i < embeds.length; i += 10) {
+        await message.channel.send({ embeds: embeds.slice(i, i + 10) });
+      }
       return true;
     }
 
@@ -141,7 +144,7 @@ async function handleQuickShortcuts(message, client) {
       return true;
     }
 
-    const leaderboard = await getLeaderboard(client, message.guild.id, 100);
+    const leaderboard = await getLeaderboard(client, message.guild.id, 1000);
     const rankIndex = leaderboard.findIndex(entry => entry.userId === message.author.id);
     const rankText = rankIndex >= 0 ? `#${rankIndex + 1}` : 'غير مصنف بعد';
     const progress = Math.max(0, Math.min(100, Math.floor((data.xp / nextLevelXp) * 100)));
