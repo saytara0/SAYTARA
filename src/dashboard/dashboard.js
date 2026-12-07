@@ -247,7 +247,52 @@ $('botProfileImage').onchange=()=>{const file=$('botProfileImage').files?.[0];if
 $('saveBotProfile').onclick=async()=>{const username=$('botProfileName').value.trim(),file=$('botProfileImage').files?.[0];if(!username&&!file)return toast('غيّر الاسم أو اختار صورة أولاً');if(username.length>32)return toast('اسم البوت يجب ألا يزيد عن 32 حرفاً');if(file&&file.size>3*1024*1024)return toast('الصورة أكبر من 3MB');if(!confirm('تأكيد تغيير اسم أو صورة حساب البوت على Discord؟'))return;const btn=$('saveBotProfile');btn.disabled=true;try{let avatar=null;if(file)avatar=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('تعذر قراءة الصورة'));reader.readAsDataURL(file)});const d=await api('/bot-profile',{method:'POST',body:JSON.stringify({username,avatar})});$('botProfileCurrentName').textContent=d.username;$('botProfileName').value=d.username;$('botProfileAvatar').src=d.avatar||'';$('botProfileImage').value='';toast('تم تحديث اسم وصورة البوت بنجاح')}catch(e){toast(e.message)}finally{btn.disabled=false}};
 async function sendBotMessage(){const channelId=$('messageChannel').value,content=$('messageContent').value;if(!channelId||!content.trim())return toast('اختار قناة واكتب الرسالة');if(!confirm('إرسال الرسالة إلى #'+$('messageChannel').selectedOptions[0].text+'؟'))return;try{await api('/messages',{method:'POST',body:JSON.stringify({channelId,content})});toast('تم إرسال الرسالة من البوت');$('messageContent').value='';$('messageLength').textContent='0 / 2000'}catch(e){toast(e.message)}}
 $('sendMessage').onclick=sendBotMessage;$('messageContent').oninput=()=>$('messageLength').textContent=$('messageContent').value.length+' / 2000';
-async function loadGames(){const d=await api('/games');const textChannels=metadata.channels.filter(x=>x.type===0||x.type===5).map(x=>'<option value="'+x.id+'"># '+escapeHtml(x.name)+'</option>').join('');$('saytaraGameChannel').innerHTML=textChannels;$('mindGamesChannel').innerHTML=textChannels;$('gameCatalog').innerHTML=d.commands.map(g=>'<div class="card" style="margin:0"><strong>🎮 /'+escapeHtml(g.name)+'</strong><p style="margin:6px 0 0">'+escapeHtml(g.description||'أمر ترفيهي')+'</p><span class="muted">قسم '+escapeHtml(g.category||'Fun')+'</span></div>').join('')+'<div class="card" style="margin:0"><strong>🕵️ لعبة المافيا</strong><p style="margin:6px 0 0">لعبة جماعية بأدوار سرية ومراحل ليل ونهار.</p><span class="muted">إمكانية بدء وإلغاء اللعبة من اللوحة</span></div>';$('mafiaChannel').innerHTML=metadata.channels.filter(x=>x.type===0||x.type===5).map(x=>'<option value="'+x.id+'"># '+escapeHtml(x.name)+'</option>').join('');const m=d.mafia;$('mafiaStatus').textContent=m.active?'نشطة · '+(m.phase==='lobby'?'انتظار اللاعبين':m.phase==='night'?'مرحلة الليل':'مرحلة النهار')+' · '+m.playerCount+'/'+m.maxPlayers+' لاعب · القناة: '+(metadata.channels.find(x=>x.id===m.channelId)?.name||m.channelId):'لا توجد لعبة مافيا نشطة حالياً';$('cancelMafia').disabled=!m.active;const sg=d.saytara||{};$('editBattleStatus').textContent=sg.editBattle?.active?'نشط · '+(sg.editBattle.phase==='lobby'?'انتظار اللاعبين · '+(sg.editBattle.players||0)+' لاعب':sg.editBattle.phase==='submissions'?'استقبال المشاركات':'التصويت')+' · '+sg.editBattle.submissions+' مشاركة · '+sg.editBattle.theme:'لا يوجد تحدي إيديت نشط';$('mindGamesStatus').textContent=sg.mindGames?.active?'جولة أسئلة نشطة في القناة المحددة':'لا توجد جولة أسئلة نشطة';$('saytaraGameLeaderboard').innerHTML=sg.leaderboard?.length?sg.leaderboard.map((u,i)=>'<div style="padding:7px;border-bottom:1px solid var(--line)">'+(i+1)+'. <@'+u.userId+'> — '+u.points+' نقطة</div>').join(''):'لسه مفيش نقاط مسجلة.'}
+
+let customGameData={emojiQuestions:[],imageQuestions:[]};
+async function loadCustomGameEditor(){
+ customGameData=await api('/games/custom');
+ $('customEmojiList').innerHTML=customGameData.emojiQuestions.length?customGameData.emojiQuestions.map(q=>'<div class="row" style="justify-content:space-between;padding:8px;border-bottom:1px solid var(--line)"><span><strong>'+escapeHtml(q.emojis)+'</strong><div class="muted">'+escapeHtml(q.film)+'</div></span><button class="btn danger" data-delete-emoji="'+escapeHtml(q.id)+'">حذف</button></div>').join(''):'لم تضف أفلاماً بالإيموجي بعد.';
+ $('customImageList').innerHTML=customGameData.imageQuestions.length?customGameData.imageQuestions.map(q=>'<div class="row" style="justify-content:space-between;padding:8px;border-bottom:1px solid var(--line)"><span class="row"><img src="'+escapeHtml(q.imageUrl)+'" style="width:56px;height:42px;object-fit:cover;border-radius:8px" alt=""><strong>'+escapeHtml(q.title)+'</strong></span><button class="btn danger" data-delete-image="'+escapeHtml(q.id)+'">حذف</button></div>').join(''):'لم تضف صور أفلام أو مسلسلات بعد.';
+}
+async function saveCustomGameData(){await api('/games/custom',{method:'POST',body:JSON.stringify(customGameData)});await loadCustomGameEditor()}
+$('addCustomEmoji').onclick=async()=>{
+ const film=$('customEmojiFilm').value.trim(),emojis=$('customEmojiValue').value.trim();
+ if(!film||!emojis)return toast('اكتب اسم الفيلم والإيموجيز');
+ customGameData.emojiQuestions.push({id:'emoji-'+Date.now(),film,emojis});
+ try{await saveCustomGameData();$('customEmojiFilm').value='';$('customEmojiValue').value='';toast('تمت إضافة لغز الإيموجي')}catch(e){toast(e.message)}
+};
+$('customEmojiList').onclick=async e=>{
+ const b=e.target.closest('[data-delete-emoji]');if(!b)return;
+ customGameData.emojiQuestions=customGameData.emojiQuestions.filter(q=>q.id!==b.dataset.deleteEmoji);
+ try{await saveCustomGameData();toast('تم حذف اللغز')}catch(err){toast(err.message)}
+};
+$('addCustomImage').onclick=async()=>{
+ const title=$('customImageTitle').value.trim(),file=$('customImageFile').files?.[0];
+ if(!title||!file)return toast('اكتب اسم الفيلم أو المسلسل واختار الصورة');
+ if(!/^image\\/(png|jpeg|webp|gif)$/i.test(file.type))return toast('اختار صورة PNG أو JPG أو WEBP أو GIF');
+ if(file.size>3.5*1024*1024)return toast('الصورة أكبر من 3.5MB');
+ const btn=$('addCustomImage');btn.disabled=true;
+ try{
+  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('تعذر قراءة الصورة'));reader.readAsDataURL(file)});
+  const uploaded=await api('/games/custom/image/upload',{method:'POST',body:JSON.stringify({dataUrl,fileName:file.name})});
+  customGameData.imageQuestions.push({id:'image-'+Date.now(),title,imageUrl:uploaded.imageUrl,assetMessageId:uploaded.assetMessageId});
+  await saveCustomGameData();$('customImageTitle').value='';$('customImageFile').value='';toast('تم رفع الصورة وإضافة السؤال');
+ }catch(e){toast(e.message)}finally{btn.disabled=false}
+};
+$('customImageList').onclick=async e=>{
+ const b=e.target.closest('[data-delete-image]');if(!b)return;
+ customGameData.imageQuestions=customGameData.imageQuestions.filter(q=>q.id!==b.dataset.deleteImage);
+ try{await saveCustomGameData();toast('تم حذف سؤال الصورة')}catch(err){toast(err.message)}
+};
+$('startCustomEmojiGame').onclick=async()=>{
+ const channelId=$('customGamesChannel').value;if(!channelId)return toast('اختار قناة اللعبة');
+ try{await api('/games/custom/start-emoji',{method:'POST',body:JSON.stringify({channelId})});await loadGames();toast('بدأت لعبة خمن الفيلم بالإيموجي')}catch(e){toast(e.message)}
+};
+$('startCustomImageGame').onclick=async()=>{
+ const channelId=$('customGamesChannel').value;if(!channelId)return toast('اختار قناة اللعبة');
+ try{await api('/games/custom/start-image',{method:'POST',body:JSON.stringify({channelId})});await loadGames();toast('بدأت لعبة خمن الفيلم أو المسلسل بالصورة')}catch(e){toast(e.message)}
+};
+async function loadGames(){const d=await api('/games');const textChannels=metadata.channels.filter(x=>x.type===0||x.type===5).map(x=>'<option value="'+x.id+'"># '+escapeHtml(x.name)+'</option>').join('');$('saytaraGameChannel').innerHTML=textChannels;$('mindGamesChannel').innerHTML=textChannels;$('customGamesChannel').innerHTML=textChannels;$('gameCatalog').innerHTML=d.commands.map(g=>'<div class="card" style="margin:0"><strong>🎮 /'+escapeHtml(g.name)+'</strong><p style="margin:6px 0 0">'+escapeHtml(g.description||'أمر ترفيهي')+'</p><span class="muted">قسم '+escapeHtml(g.category||'Fun')+'</span></div>').join('')+'<div class="card" style="margin:0"><strong>🕵️ لعبة المافيا</strong><p style="margin:6px 0 0">لعبة جماعية بأدوار سرية ومراحل ليل ونهار.</p><span class="muted">إمكانية بدء وإلغاء اللعبة من اللوحة</span></div>';$('mafiaChannel').innerHTML=metadata.channels.filter(x=>x.type===0||x.type===5).map(x=>'<option value="'+x.id+'"># '+escapeHtml(x.name)+'</option>').join('');const m=d.mafia;$('mafiaStatus').textContent=m.active?'نشطة · '+(m.phase==='lobby'?'انتظار اللاعبين':m.phase==='night'?'مرحلة الليل':'مرحلة النهار')+' · '+m.playerCount+'/'+m.maxPlayers+' لاعب · القناة: '+(metadata.channels.find(x=>x.id===m.channelId)?.name||m.channelId):'لا توجد لعبة مافيا نشطة حالياً';$('cancelMafia').disabled=!m.active;const sg=d.saytara||{};$('editBattleStatus').textContent=sg.editBattle?.active?'نشط · '+(sg.editBattle.phase==='lobby'?'انتظار اللاعبين · '+(sg.editBattle.players||0)+' لاعب':sg.editBattle.phase==='submissions'?'استقبال المشاركات':'التصويت')+' · '+sg.editBattle.submissions+' مشاركة · '+sg.editBattle.theme:'لا يوجد تحدي إيديت نشط';$('mindGamesStatus').textContent=sg.mindGames?.active?'جولة أسئلة نشطة في القناة المحددة':'لا توجد جولة أسئلة نشطة';$('saytaraGameLeaderboard').innerHTML=sg.leaderboard?.length?sg.leaderboard.map((u,i)=>'<div style="padding:7px;border-bottom:1px solid var(--line)">'+(i+1)+'. <@'+u.userId+'> — '+u.points+' نقطة</div>').join(''):'لسه مفيش نقاط مسجلة.';await loadCustomGameEditor()}
 $('startMafia').onclick=async()=>{const channelId=$('mafiaChannel').value;if(!channelId)return toast('اختار قناة نصية');if(!confirm('بدء لعبة المافيا في القناة المحددة؟'))return;try{await api('/games/mafia/start',{method:'POST',body:JSON.stringify({channelId})});await loadGames();toast('تم بدء لعبة المافيا')}catch(e){toast(e.message)}};
 $('cancelMafia').onclick=async()=>{if(!confirm('متأكد من إلغاء لعبة المافيا الحالية؟'))return;try{await api('/games/mafia/cancel',{method:'POST',body:'{}'});await loadGames();toast('تم إلغاء اللعبة')}catch(e){toast(e.message)}};
 $('startEditBattle').onclick=async()=>{const channelId=$('saytaraGameChannel').value;if(!channelId)return toast('اختار قناة التحدي');try{const d=await api('/games/editbattle/start',{method:'POST',body:JSON.stringify({channelId})});await loadGames();toast('بدأ تحدي الإيديت: '+d.theme)}catch(e){toast(e.message)}};
