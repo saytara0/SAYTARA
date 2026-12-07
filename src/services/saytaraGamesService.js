@@ -97,6 +97,46 @@ export async function submitEdit(message,url){
  await message.reply('✅ تم استلام إيديتك في SAYTARA EDIT BATTLE!');
  return true;
 }
+
+const arabicFilmRounds = [
+ {emojis:'🐘🔵',answers:['الفيل الأزرق']},
+ {emojis:'🍯⚫',answers:['عسل أسود']},
+ {emojis:'👨‍🎓🏫🇺🇸',answers:['صعيدي في الجامعة الأمريكية']},
+ {emojis:'👨‍🦲😂',answers:['اللمبي']},
+ {emojis:'👨‍🏫🏫',answers:['الناظر']},
+ {emojis:'👥2️⃣🎭',answers:['كده رضا']},
+ {emojis:'🏝️🔫',answers:['الجزيرة']},
+ {emojis:'🕊️🚫🔙',answers:['لا تراجع ولا استسلام']},
+ {emojis:'👵🏻😱',answers:['تيتة رهيبة']},
+ {emojis:'🐦✈️',answers:['طير أنت']},
+ {emojis:'👨‍⚖️💰',answers:['عايز حقي']},
+ {emojis:'👨‍❤️‍👩📅',answers:['عمر وسلمى']},
+ {emojis:'👨‍🔧🚗',answers:['أبو علي']},
+ {emojis:'😈💍😂',answers:['جعلتني مجرماً']},
+ {emojis:'🌪️🏙️',answers:['هي فوضى']}
+];
+function normalizeFilmAnswer(value){
+ return String(value||'').toLowerCase().normalize('NFKD').replace(/[\\u064B-\\u065F\\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ىي]/g,'ي').replace(/[^\\p{L}\\p{N}]+/gu,'').trim();
+}
+export async function startArabicFilmGame(channel){
+ if(active(channel.guildId))return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
+ const round=arabicFilmRounds[Math.floor(Math.random()*arabicFilmRounds.length)];
+ const game={type:'arabicfilm',guildId:channel.guildId,channelId:channel.id,channel,round,answer:round.answers[0],phase:'guessing'};
+ games.set(key(channel.guildId),game);
+ await channel.send({embeds:[new EmbedBuilder().setColor(0xf59e0b).setTitle('🎬 خمن الفيلم العربي').setDescription('**اسم الفيلم من الإيموجي:**\\n\\n# '+round.emojis+'\\n\\n⏳ معاكم **30 ثانية**!\\nاكتب اسم الفيلم في الشات — أول إجابة صحيحة تكسب **20 نقطة** 🏆')]});
+ game.timer=setTimeout(async()=>{if(games.get(key(game.guildId))!==game)return;games.delete(key(game.guildId));await channel.send('⏰ الوقت انتهى! الإجابة كانت: **'+game.answer+'** 🎬');},30_000);
+ return {ok:true};
+}
+export async function handleArabicFilmGuess(message){
+ const game=active(message.guild.id);
+ if(!game||game.type!=='arabicfilm'||game.phase!=='guessing'||message.channel.id!==game.channelId)return false;
+ const guess=normalizeFilmAnswer(message.content);
+ if(!guess)return false;
+ if(!game.round.answers.some(answer=>normalizeFilmAnswer(answer)===guess))return false;
+ clear(game);games.delete(key(game.guildId));addScore(game.guildId,message.author.id,20);
+ await message.channel.send('🎉 برافو <@'+message.author.id+'>! الإجابة صح: **'+game.answer+'** — كسبت **20 نقطة** 🏆');
+ return true;
+}
 export async function startMindGames(channel){
  if(active(channel.guildId))return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
  const source=questions[Math.floor(Math.random()*questions.length)];const question={q:source.q,a:[...source.a],correct:source.correct};const shuffled=question.a.map((text,index)=>({text,correct:index===question.correct})).sort(()=>Math.random()-0.5);question.a=shuffled.map(item=>item.text);question.correct=shuffled.findIndex(item=>item.correct);
