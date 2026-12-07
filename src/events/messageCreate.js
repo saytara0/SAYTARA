@@ -52,7 +52,10 @@ export default {
 
       logger.debug(`Message received from ${message.author.tag}: ${message.content}`);
 
-      const saytaraGameProcessed = await handleSaytaraGamesCommand(message, client);\n      if (saytaraGameProcessed) return;\n\n      const mafiaProcessed = await handleMafiaCommand(message, client);
+      const saytaraGameProcessed = await handleSaytaraGamesCommand(message, client);
+      if (saytaraGameProcessed) return;
+
+      const mafiaProcessed = await handleMafiaCommand(message, client);
       if (mafiaProcessed) return;
 
       const countingProcessed = await handleCountingGame(message, client);
