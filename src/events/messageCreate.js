@@ -299,6 +299,8 @@ async function handlePrefixCommand(message, client) {
 
 
 async function handleSaytaraGamesCommand(message, client) {
+  const pendingSubmission = await submitEdit(message, '');
+  if (pendingSubmission) return true;
   const config = await getGuildConfig(client, message.guild.id);
   const prefix = config?.prefix || getCommandPrefix();
   const content = message.content.trim();
