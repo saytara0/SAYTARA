@@ -24,14 +24,13 @@ function statusEmbed(game) {
   return new EmbedBuilder()
     .setColor(0x5865F2)
     .setTitle('🕵️ لعبة المافيا — Saytara')
-    .setDescription(`**اللاعبين (${game.players.length}/${MAX_PLAYERS}):**\n${game.players.map(p => `${p.alive ? '🟢' : '💀'} <@${p.id}>`).join('\n') || 'لسه محدش انضم'}\n\n${game.phase === 'lobby' ? 'اضغط انضمام للدخول، وصاحب اللعبة يبدأ لما يبقى فيه 5 لاعبين على الأقل.' : `**المرحلة:** ${game.phase === 'night' ? '🌙 الليل' : '☀️ التصويت النهاري'}`}`)
+    .setDescription(`**اللاعبين (${game.players.length}/${MAX_PLAYERS}):**\n${game.players.map(p => `${p.alive ? '🟢' : '💀'} <@${p.id}>`).join('\n') || 'لسه محدش انضم'}\n\n${game.phase === 'lobby' ? 'اضغط انضمام للدخول. اللعبة هتبدأ تلقائيًا بعد 30 ثانية (5 لاعبين على الأقل).' : `**المرحلة:** ${game.phase === 'night' ? '🌙 الليل' : '☀️ التصويت النهاري'}`}`)
     .setFooter({ text: 'الأدوار بتتبعت في الخاص بسرية' });
 }
 
 function lobbyComponents(game) {
   return [new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId(`mafia_join:${game.id}`).setLabel('انضم للعبة').setEmoji('🎮').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId(`mafia_start:${game.id}`).setLabel('ابدأ اللعبة').setEmoji('▶️').setStyle(ButtonStyle.Primary),
     new ButtonBuilder().setCustomId(`mafia_cancel:${game.id}`).setLabel('إلغاء').setStyle(ButtonStyle.Danger)
   )];
 }
@@ -85,6 +84,40 @@ async function beginDay(game, channel) {
   });
 }
 
+
+async function startGame(game) {
+  if (games.get(game.id) !== game || game.phase !== 'lobby') return;
+  const channel = game.guild.channels.cache.get(game.channelId);
+  if (!channel) {
+    games.delete(game.id);
+    return;
+  }
+  if (game.players.length < 5) {
+    game.phase = 'ended';
+    games.delete(game.id);
+    await game.message.edit({ embeds: [new EmbedBuilder().setColor(0xED4245).setTitle('❌ اللعبة ملغية')
+      .setDescription(`انتهى وقت الانتظار، لكن انضم ${game.players.length} لاعبين فقط. لازم 5 لاعبين على الأقل.`)], components: [] }).catch(() => {});
+    return;
+  }
+
+  const shuffled = [...game.players].sort(() => Math.random() - 0.5);
+  const roles = ['mafia', 'doctor', 'detective', ...Array(game.players.length - 3).fill('citizen')];
+  shuffled.forEach((p, i) => {
+    p.role = roles[i];
+    p.roleLabel = ({ mafia: 'مافيا 🔪', doctor: 'طبيب 🩺', detective: 'محقق 🔎', citizen: 'مواطن 👤' })[p.role];
+  });
+  game.phase = 'night';
+  await game.message.edit({ embeds: [statusEmbed(game)], components: [] }).catch(() => {});
+  for (const p of game.players) {
+    try {
+      await (await game.guild.members.fetch(p.id)).send(`🎭 دورك في لعبة Saytara Mafia: **${p.roleLabel}**\n${p.role === 'mafia' ? 'تخلص من المواطنين من غير ما ينكشف أمرك.' : p.role === 'doctor' ? 'احمي لاعب كل ليلة.' : p.role === 'detective' ? 'اكشف المافيا وساعد المواطنين.' : 'اكتشف المافيا وصوّتوا لطردها.'}`);
+    } catch {
+      await channel.send(`⚠️ <@${p.id}> افتح الرسائل الخاصة؛ البوت مش قادر يبعتلك دورك.`);
+    }
+  }
+  await beginNight(game, channel);
+}
+
 export async function startMafiaLobby(message) {
   const existing = [...games.values()].find(g => g.guildId === message.guild.id && g.phase !== 'ended');
   if (existing) {
@@ -97,6 +130,11 @@ export async function startMafiaLobby(message) {
     phase: 'lobby' };
   games.set(id, game);
   game.message = await message.channel.send({ embeds: [statusEmbed(game)], components: lobbyComponents(game) });
+  game.startTimer = setTimeout(() => startGame(game).catch(error => {
+    console.error('Mafia auto-start failed:', error);
+    games.delete(game.id);
+    message.channel.send('❌ حصل خطأ وإحنا بنبدأ لعبة المافيا. جربوا تعملوا لعبة جديدة.').catch(() => {});
+  }), 30_000);
   return true;
 }
 
@@ -118,27 +156,9 @@ export async function handleMafiaButton(interaction, client, args) {
 
   if (action === 'cancel') {
     if (interaction.user.id !== game.hostId) return interaction.reply({ content: 'صاحب اللعبة فقط يقدر يلغيها.', ephemeral: true });
+    clearTimeout(game.startTimer);
     games.delete(id);
     return interaction.update({ content: 'تم إلغاء لعبة المافيا.', embeds: [], components: [] });
-  }
-
-  if (action === 'start') {
-    if (interaction.user.id !== game.hostId) return interaction.reply({ content: 'صاحب اللعبة فقط يقدر يبدأها.', ephemeral: true });
-    if (game.players.length < 5) return interaction.reply({ content: 'لازم 5 لاعبين على الأقل عشان تبدأ.', ephemeral: true });
-    const shuffled = [...game.players].sort(() => Math.random() - 0.5);
-    const roles = ['mafia', 'doctor', 'detective', ...Array(game.players.length - 3).fill('citizen')];
-    shuffled.forEach((p, i) => { p.role = roles[i]; p.roleLabel = ({ mafia: 'مافيا 🔪', doctor: 'طبيب 🩺', detective: 'محقق 🔎', citizen: 'مواطن 👤' })[p.role]; });
-    game.phase = 'night';
-    await interaction.update({ embeds: [statusEmbed(game)], components: [] });
-    for (const p of game.players) {
-      try {
-        await (await game.guild.members.fetch(p.id)).send(`🎭 دورك في لعبة Saytara Mafia: **${p.roleLabel}**\n${p.role === 'mafia' ? 'تخلص من المواطنين من غير ما ينكشف أمرك.' : p.role === 'doctor' ? 'احمي لاعب كل ليلة.' : p.role === 'detective' ? 'اكشف المافيا وساعد المواطنين.' : 'اكتشف المافيا وصوّتوا لطردها.'}`);
-      } catch {
-        await game.guild.channels.cache.get(game.channelId)?.send(`⚠️ <@${p.id}> افتح الرسائل الخاصة؛ البوت مش قادر يبعتلك دورك.`);
-      }
-    }
-    await beginNight(game, game.guild.channels.cache.get(game.channelId));
-    return;
   }
 
   if (!player || !player.alive) return interaction.reply({ content: 'المشاركة متاحة للاعبين الأحياء فقط.', ephemeral: true });
