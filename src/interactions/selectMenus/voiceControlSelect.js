@@ -34,7 +34,7 @@ async function execute(interaction, client, args) {
                 : [];
             await saveJoinToCreateConfig(client, interaction.guild.id, config);
             await channel.permissionOverwrites.edit(target.id, {
-                ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: true
+                ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: false
             });
             await channel.permissionOverwrites.edit(interaction.user.id, {
                 ViewChannel: null, Connect: null, Speak: null, PrioritySpeaker: null, MoveMembers: false
