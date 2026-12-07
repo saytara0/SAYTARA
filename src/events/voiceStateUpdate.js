@@ -303,6 +303,11 @@ const row2 = new ActionRowBuilder().addComponents(
         .setLabel('Set Limit')
         .setEmoji('👥')
         .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+        .setCustomId(`voice_bitrate:${tempChannel.id}`)
+        .setLabel('Bitrate')
+        .setEmoji('🎚️')
+        .setStyle(ButtonStyle.Secondary)
 );
 
 const row3 = new ActionRowBuilder().addComponents(
