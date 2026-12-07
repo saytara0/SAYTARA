@@ -1,7 +1,7 @@
 import { handleRolePrefixCommand } from '../utils/rolePrefixCommands.js';
 import { Events } from 'discord.js';
 import { logger } from '../utils/logger.js';
-import { getLevelingConfig, getUserLevelData } from '../services/leveling/leveling.js';
+import { getLevelingConfig, getUserLevelData, getLeaderboard, getXpForLevel } from '../services/leveling/leveling.js';
 import { addXp } from '../services/leveling/xpSystem.js';
 import { checkRateLimit } from '../utils/rateLimiter.js';
 import { parsePrefixCommand } from '../utils/prefixParser.js';
@@ -35,7 +35,10 @@ export default {
       if (countingProcessed) {
         return;
       }
-        const roleCommandHandled = await handleRolePrefixCommand(message, client);
+        const shortcutHandled = await handleQuickShortcuts(message, client);
+      if (shortcutHandled) return;
+
+      const roleCommandHandled = await handleRolePrefixCommand(message, client);
 if (roleCommandHandled) {
     return;
 }
@@ -48,6 +51,42 @@ if (roleCommandHandled) {
     }
   }
 };
+
+async function handleQuickShortcuts(message, client) {
+  const shortcut = message.content.trim().toLowerCase();
+  if (shortcut === 'av') {
+    const avatarUrl = message.author.displayAvatarURL({ size: 2048, dynamic: true });
+    const embed = createEmbed({ title: `${message.member?.displayName || message.author.username}'s Avatar`, description: `[Open Avatar](${avatarUrl})` })
+      .setImage(avatarUrl);
+    await message.channel.send({ embeds: [embed] });
+    return true;
+  }
+
+  if (shortcut === 'rank') {
+    const config = await getLevelingConfig(client, message.guild.id);
+    if (!config?.enabled) {
+      await message.channel.send('❌ نظام الليفل مش متفعل في السيرفر.');
+      return true;
+    }
+    const data = await getUserLevelData(client, message.guild.id, message.author.id);
+    const nextLevelXp = getXpForLevel(data.level + 1);
+    const progress = Math.max(0, Math.min(100, Math.floor((data.xp / nextLevelXp) * 100)));
+    const leaderboard = await getLeaderboard(client, message.guild.id, 100);
+    const rankIndex = leaderboard.findIndex(entry => entry.userId === message.author.id);
+    const rankText = rankIndex >= 0 ? `#${rankIndex + 1}` : 'غير مصنف بعد';
+    const barLength = 20;
+    const filled = Math.round((progress / 100) * barLength);
+    const progressBar = '█'.repeat(filled) + '░'.repeat(barLength - filled);
+    const embed = createEmbed({
+      title: `🏆 Rank — ${message.member?.displayName || message.author.username}`,
+      description: `**الترتيب:** ${rankText}\\n**Level:** ${data.level}\\n**XP:** ${data.xp}/${nextLevelXp}\\n**Total XP:** ${data.totalXp}\\n\\n${progressBar} ${progress}%`,
+      color: 'success'
+    }).setThumbnail(message.author.displayAvatarURL({ size: 256, dynamic: true }));
+    await message.channel.send({ embeds: [embed] });
+    return true;
+  }
+  return false;
+}
 
 async function handlePrefixCommand(message, client) {
   try {
