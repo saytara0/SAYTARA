@@ -2,6 +2,9 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { PermissionFlagsBits } from 'discord.js';
 import { ModerationService } from '../services/moderation/moderationService.js';
 import { getGuildConfig, updateGuildConfig } from '../services/config/guildConfig.js';
+import { getLevelingConfig, saveLevelingConfig, getLeaderboard, setUserLevel, addLevels, removeLevels } from '../services/leveling/leveling.js';
+import { getCountingGameConfig, activateCountingGame, disableCountingGame, resetCountingGame, getCountingSystemChoices } from '../services/countingGameService.js';
+import { getGuildMusicData } from '../services/music/playerStore.js';
 
 const COOKIE = 'saytara_dashboard';
 const STATE_COOKIE = 'saytara_oauth_state';
@@ -94,6 +97,9 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}.shell{
 <button data-page="moderation"><i>🛡</i> الإدارة والعقوبات</button>
 <button data-page="roles"><i>♙</i> الأعضاء والرتب</button>
 <button data-page="logs"><i>▤</i> سجلات الإدارة</button>
+<button data-page="levels"><i>⭐</i> نظام اليفل</button>
+<button data-page="games"><i>🎮</i> الألعاب</button>
+<button data-page="voice"><i>🎧</i> الرومات الصوتية</button>
 </nav><div class="sidefoot">SAYTARA CONTROL · لوحة خاصة وآمنة</div></aside>
 <main class="main"><header class="top"><div><div class="eyebrow">CONTROL CENTER / SAYTARA</div><h1 id="pageTitle">الرئيسية</h1><div class="sub" id="guildName">جاري تحميل بيانات السيرفر...</div></div><div class="user"><img id="avatar" class="avatar" alt=""><div><strong id="userName">Admin</strong><div class="sub">مدير لوحة التحكم</div></div><button id="logout" class="btn secondary">خروج</button></div></header>
 <section id="home" class="section active"><div class="grid">
@@ -106,13 +112,45 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}.shell{
 <section id="moderation" class="section"><div class="card"><h2>تنفيذ عقوبة</h2><p>كل إجراء يخضع لصلاحيات Discord وترتيب الرتب، ويتم تسجيله باسم حسابك.</p><div class="two"><div class="field"><label>Discord User ID</label><input id="targetId" placeholder="مثال: 123456789012345678"></div><div class="field"><label>نوع الإجراء</label><select id="action"><option value="timeout">تايم / Timeout</option><option value="kick">طرد / Kick</option><option value="ban">حظر / Ban</option><option value="untimeout">فك التايم</option></select></div></div><div class="two"><div class="field" id="durationField"><label>مدة التايم</label><select id="duration"><option value="300000">5 دقائق</option><option value="600000">10 دقائق</option><option value="1800000">30 دقيقة</option><option value="3600000">ساعة</option><option value="21600000">6 ساعات</option><option value="86400000">يوم</option><option value="604800000">أسبوع</option><option value="2419200000">28 يوم</option></select></div><div class="field"><label>السبب</label><input id="reason" placeholder="اكتب سبب الإجراء"></div></div><button class="btn danger" id="moderate">تنفيذ الإجراء</button><div class="notice">تنبيه: الحظر والطرد والتايم إجراءات مباشرة على السيرفر. راجع الـ ID والسبب قبل التنفيذ.</div></div></section>
 <section id="roles" class="section"><div class="card"><h2>إدارة الرتب</h2><p>إضافة أو إزالة رتبة من عضو باستخدام Discord IDs.</p><div class="two"><div class="field"><label>Discord User ID</label><input id="roleUserId" placeholder="ID العضو"></div><div class="field"><label>الرتبة</label><select id="roleId"><option value="">تحميل الرتب...</option></select></div></div><div class="row"><button class="btn" id="addRole">إضافة الرتبة</button><button class="btn danger" id="removeRole">إزالة الرتبة</button></div></div><div class="card"><h2>معلومة مهمة</h2><p>لا يمكن للموقع تجاوز صلاحيات Discord أو رتبة البوت. لو الرتبة أعلى من رتبة البوت، لازم ترفع رتبة البوت من إعدادات السيرفر.</p></div></section>
 <section id="logs" class="section"><div class="card"><h2>قنوات سجلات الإدارة</h2><p>حدد القناة التي يستقبل فيها كل نوع من سجلات البوت. التغييرات تُحفظ في قاعدة بيانات السيرفر.</p><div id="logFields" class="two"></div><div class="row"><button class="btn" id="saveLogs">حفظ الإعدادات</button><span class="muted" id="logStatus"></span></div></div></section>
+<section id="levels" class="section">
+<div class="card"><h2>إعدادات نظام اليفل</h2><p>تحكم في اكتساب XP ورسائل الترقية ومكافآت الرتب.</p>
+<div class="two">
+<div class="field"><label>حالة النظام</label><select id="levelEnabled"><option value="true">مفعّل</option><option value="false">متوقف</option></select></div>
+<div class="field"><label>الوقت بين احتساب XP (ثانية)</label><input id="levelCooldown" type="number" min="0" max="3600"></div>
+<div class="field"><label>أقل XP للرسالة</label><input id="xpMin" type="number" min="1" max="1000"></div>
+<div class="field"><label>أعلى XP للرسالة</label><input id="xpMax" type="number" min="1" max="1000"></div>
+<div class="field"><label>مضاعف XP</label><input id="xpMultiplier" type="number" min="0.1" max="10" step="0.1"></div>
+<div class="field"><label>قناة إعلان الترقية</label><select id="levelChannel"></select></div>
+</div>
+<div class="field"><label>رسالة الترقية (المتغيرات: {user} و {level} و {xp})</label><input id="levelMessage" maxlength="1800"></div>
+<div class="field"><label><input id="announceLevel" type="checkbox" style="width:auto"> إرسال رسالة عند الترقية</label></div>
+<button class="btn" id="saveLevels">حفظ إعدادات اليفل</button><span class="muted" id="levelStatus"></span>
+</div>
+<div class="card"><h2>مكافآت الرتب</h2><p>اربط رقم Level برتبة يحصل عليها العضو تلقائياً عند الوصول إليه.</p>
+<div class="two"><div class="field"><label>Level</label><input id="rewardLevel" type="number" min="1" max="1000" placeholder="مثال: 10"></div><div class="field"><label>الرتبة</label><select id="rewardRole"></select></div></div>
+<div class="row"><button class="btn" id="addReward">إضافة مكافأة</button><button class="btn secondary" id="refreshRewards">تحديث القائمة</button></div><div id="rewardList" class="muted" style="margin-top:12px">—</div>
+</div>
+<div class="card"><h2>ترتيب أعلى الأعضاء</h2><p>أفضل 20 عضو حسب إجمالي XP.</p><div id="levelLeaderboard" class="muted">تحميل...</div></div>
+<div class="card"><h2>تعديل مستوى عضو</h2><div class="two"><div class="field"><label>Discord User ID</label><input id="levelUserId" placeholder="ID العضو"></div><div class="field"><label>الإجراء</label><select id="levelAction"><option value="set">تعيين Level</option><option value="add">إضافة Levels</option><option value="remove">خصم Levels</option></select></div><div class="field"><label>القيمة</label><input id="levelAmount" type="number" min="0" max="1000"></div></div><button class="btn" id="applyLevel">تطبيق</button></div>
+</section>
+<section id="games" class="section"><div class="card"><h2>لعبة العدّ</h2><p>حدد قناة اللعبة ونظام العدّ، وتابع الرقم التالي وأفضل سلسلة.</p>
+<div class="two"><div class="field"><label>حالة اللعبة</label><select id="countEnabled"><option value="true">مفعّلة</option><option value="false">متوقفة</option></select></div><div class="field"><label>قناة اللعبة</label><select id="countChannel"></select></div><div class="field"><label>نظام العدّ</label><select id="countSystem"><option value="decimal">عشري 0-9</option><option value="binary">ثنائي</option><option value="hexadecimal">سداسي عشري</option><option value="base36">Base36</option><option value="roman">أرقام رومانية</option><option value="alphabet">حروف</option><option value="math">مسائل حسابية</option></select></div></div>
+<div id="countStatus" class="notice">تحميل حالة اللعبة...</div>
+<div class="row"><button class="btn" id="saveCounting">حفظ وتشغيل اللعبة</button><button class="btn danger" id="disableCounting">إيقاف اللعبة</button><button class="btn secondary" id="resetCounting">إعادة ضبط من 1</button></div>
+</div>
+<div class="card"><h2>الألعاب المتاحة</h2><p>هنضيف إدارة الألعاب الموجودة في البوت تباعاً مع ربط إعداداتها وحالة كل لعبة.</p><div class="muted">لعبة العدّ متاحة للتحكم من هنا. ألعاب المافيا وغيرها تحتاج لوحة حالة مستقلة حتى نعرض اللاعبين والجولات بشكل صحيح.</div></div></section>
+<section id="voice" class="section"><div class="card"><h2>التحكم في الروم الصوتي</h2><p>اختار أي روم صوتي في السيرفر وخلي البوت يدخل فيه. وضع 24/7 يمنعه من الخروج عند انتهاء الموسيقى أو الـ Queue.</p>
+<div class="field"><label>الروم الصوتي</label><select id="voiceChannel"></select></div>
+<div class="row"><button class="btn" id="joinVoice">دخول الروم وتفعيل 24/7</button><button class="btn danger" id="leaveVoice">خروج من الروم</button><button class="btn secondary" id="refreshVoice">تحديث الحالة</button></div>
+<div class="notice" id="voiceStatus">تحميل حالة الاتصال...</div>
+</div></section>
 </main></div><div id="toast" class="toast"></div>
 <script>
 const $=id=>document.getElementById(id);let metadata=null;
 async function api(path,options={}){const res=await fetch('/dashboard/api'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json',...(options.headers||{})},...options});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'حدث خطأ في الطلب');return data}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),3500)}
 function duration(ms){const s=Math.floor(ms/1000);if(s<60)return s+' ثانية';if(s<3600)return Math.floor(s/60)+' دقيقة';if(s<86400)return Math.floor(s/3600)+' ساعة';return Math.floor(s/86400)+' يوم'}
-function showPage(page){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({home:'الرئيسية',members:'الأعضاء',moderation:'الإدارة والعقوبات',roles:'الأعضاء والرتب',logs:'سجلات الإدارة'})[page]||'الرئيسية';if(page==='members'&&!membersLoaded)loadMembers(true)}
+function showPage(page){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({home:'الرئيسية',members:'الأعضاء',moderation:'الإدارة والعقوبات',roles:'الأعضاء والرتب',logs:'سجلات الإدارة',levels:'نظام اليفل',games:'الألعاب',voice:'الرومات الصوتية'})[page]||'الرئيسية';if(page==='members'&&!membersLoaded)loadMembers(true)}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>showPage(b.dataset.jump));
 async function load(){if(new URLSearchParams(location.search).get('setup')==='required')$('loginText').textContent='لازم نكمل إعداد تسجيل دخول Discord بإضافة OAuth Client Secret و Session Secret في Railway Variables.';try{const s=await api('/session');if(!s.authenticated){$('login').classList.remove('hidden');return}
 $('login').classList.add('hidden');$('app').classList.remove('hidden');$('userName').textContent=s.user.username;$('avatar').src=s.user.avatar||'';const d=await api('/overview');$('guildName').textContent=d.guild.name;$('memberCount').textContent=d.guild.memberCount.toLocaleString('en-US');$('commandCount').textContent=d.bot.commandCount;$('botStatus').textContent=d.bot.ready?'Online':'Offline';$('uptime').textContent=duration(d.bot.uptime);$('systemInfo').textContent='قاعدة البيانات: '+d.bot.database+' · السيرفر: '+d.guild.name;
@@ -130,6 +168,38 @@ async function role(action){const body={action,targetId:$('roleUserId').value.tr
 $('addRole').onclick=()=>role('add');$('removeRole').onclick=()=>role('remove');
 $('saveLogs').onclick=async()=>{const channels={};document.querySelectorAll('[data-log]').forEach(el=>channels[el.dataset.log]=el.value||null);try{await api('/settings',{method:'POST',body:JSON.stringify({logging:{channels}})});$('logStatus').textContent='تم الحفظ بنجاح';toast('تم حفظ قنوات السجلات')}catch(e){toast(e.message)}};
 $('logout').onclick=async()=>{await fetch('/dashboard/logout',{method:'POST'});location.reload()};
+async function loadFeatureMetadata(){
+const opts='<option value="">بدون تحديد</option>'+metadata.channels.map(x=>'<option value="'+x.id+'">'+(x.type===2?'🔊 ':'# ')+escapeHtml(x.name)+'</option>').join('');
+['levelChannel','countChannel'].forEach(id=>$(id).innerHTML=opts);
+$('voiceChannel').innerHTML=metadata.channels.filter(x=>x.type===2||x.type===13).map(x=>'<option value="'+x.id+'">🔊 '+escapeHtml(x.name)+'</option>').join('');
+$('rewardRole').innerHTML=metadata.roles.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join('');
+}
+async function loadLevels(){
+const d=await api('/levels');const x=d.config;
+$('levelEnabled').value=String(x.enabled!==false);$('levelCooldown').value=x.xpCooldown??20;
+$('xpMin').value=x.xpPerMessage?.min??15;$('xpMax').value=x.xpPerMessage?.max??25;
+$('xpMultiplier').value=x.xpMultiplier??1;$('levelChannel').value=x.levelUpChannel||'';
+$('levelMessage').value=x.levelUpMessage||'{user} has leveled up to level {level}!';$('announceLevel').checked=x.announceLevelUp!==false;
+renderRewards(x.roleRewards||{});$('levelLeaderboard').innerHTML=d.leaderboard.length?'<table class="table"><thead><tr><th>#</th><th>العضو</th><th>Level</th><th>XP</th></tr></thead><tbody>'+d.leaderboard.map((u,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(u.username)+'</td><td>'+u.level+'</td><td>'+u.totalXp.toLocaleString('en-US')+'</td></tr>').join('')+'</tbody></table>':'لا توجد بيانات مستويات بعد.';
+}
+function renderRewards(rewards){$('rewardList').innerHTML=Object.entries(rewards).sort((a,b)=>Number(a[0])-Number(b[0])).map(([lvl,rid])=>{const role=metadata.roles.find(x=>x.id===rid);return '<div class="row" style="justify-content:space-between;padding:7px;border-bottom:1px solid var(--line)"><span>Level '+escapeHtml(lvl)+' → '+escapeHtml(role?.name||rid)+'</span><button class="btn danger" data-remove-reward="'+escapeHtml(lvl)+'">حذف</button></div>'}).join('')||'لا توجد مكافآت محددة.'}
+$('rewardList').onclick=async e=>{const b=e.target.closest('[data-remove-reward]');if(!b)return;const d=await api('/levels');const rewards={...(d.config.roleRewards||{})};delete rewards[b.dataset.removeReward];await saveLevelConfig({...d.config,roleRewards:rewards});await loadLevels();toast('تم حذف المكافأة')};
+function saveLevelConfig(config){return api('/levels',{method:'POST',body:JSON.stringify(config)})}
+$('saveLevels').onclick=async()=>{try{const d=await api('/levels');const config={...d.config,enabled:$('levelEnabled').value==='true',xpCooldown:Number($('levelCooldown').value),xpPerMessage:{min:Number($('xpMin').value),max:Number($('xpMax').value)},xpMultiplier:Number($('xpMultiplier').value),levelUpChannel:$('levelChannel').value||null,levelUpMessage:$('levelMessage').value,announceLevelUp:$('announceLevel').checked};await saveLevelConfig(config);$('levelStatus').textContent='تم الحفظ';toast('تم حفظ إعدادات اليفل')}catch(e){toast(e.message)}};
+$('addReward').onclick=async()=>{const level=Number($('rewardLevel').value),role=$('rewardRole').value;if(!Number.isInteger(level)||level<1||level>1000||!role)return toast('حدد Level ورتبة صحيحة');try{const d=await api('/levels');const rewards={...(d.config.roleRewards||{}),[level]:role};await saveLevelConfig({...d.config,roleRewards:rewards});await loadLevels();toast('تم ربط الرتبة بالليفـل')}catch(e){toast(e.message)}};
+$('refreshRewards').onclick=()=>loadLevels().catch(e=>toast(e.message));
+$('applyLevel').onclick=async()=>{const userId=$('levelUserId').value.trim(),action=$('levelAction').value,amount=Number($('levelAmount').value);if(!/^\d{17,20}$/.test(userId)||!Number.isInteger(amount)||amount<0||amount>1000)return toast('راجع ID والقيمة');try{await api('/levels/user',{method:'POST',body:JSON.stringify({userId,action,amount})});toast('تم تحديث مستوى العضو')}catch(e){toast(e.message)}};
+async function loadCounting(){const d=await api('/games/counting');$('countEnabled').value=String(d.config.enabled);$('countChannel').value=d.config.channelId||'';$('countSystem').value=d.config.system||'decimal';$('countStatus').textContent='الحالة: '+(d.config.enabled?'مفعّلة':'متوقفة')+' · الرقم التالي: '+d.expected+' · أفضل سلسلة: '+d.config.bestStreak+' · السلسلة الحالية: '+d.config.currentStreak}
+$('saveCounting').onclick=async()=>{try{await api('/games/counting',{method:'POST',body:JSON.stringify({enabled:true,channelId:$('countChannel').value,system:$('countSystem').value})});await loadCounting();toast('تم تشغيل لعبة العدّ')}catch(e){toast(e.message)}};
+$('disableCounting').onclick=async()=>{try{await api('/games/counting',{method:'POST',body:JSON.stringify({enabled:false})});await loadCounting();toast('تم إيقاف لعبة العدّ')}catch(e){toast(e.message)}};
+$('resetCounting').onclick=async()=>{try{await api('/games/counting/reset',{method:'POST',body:'{}'});await loadCounting();toast('تمت إعادة ضبط اللعبة')}catch(e){toast(e.message)}};
+async function loadVoice(){const d=await api('/voice');$('voiceStatus').textContent=d.connected?'البوت متصل في: '+d.channelName+' · وضع 24/7: '+(d.stay?'مفعّل':'متوقف'):'البوت غير متصل بأي روم صوتي.';if(d.channelId)$('voiceChannel').value=d.channelId}
+$('joinVoice').onclick=async()=>{const channelId=$('voiceChannel').value;if(!channelId)return toast('اختار روم صوتي');try{await api('/voice',{method:'POST',body:JSON.stringify({action:'join',channelId,stay:true})});await loadVoice();toast('تم إدخال البوت للروم وتفعيل 24/7')}catch(e){toast(e.message)}};
+$('leaveVoice').onclick=async()=>{try{await api('/voice',{method:'POST',body:JSON.stringify({action:'leave'})});await loadVoice();toast('تم إخراج البوت من الروم')}catch(e){toast(e.message)}};
+$('refreshVoice').onclick=()=>loadVoice().catch(e=>toast(e.message));
+const oldLoad=load;
+load=async function(){await oldLoad();if(!$('app').classList.contains('hidden')){try{await loadFeatureMetadata();await Promise.all([loadLevels(),loadCounting(),loadVoice()])}catch(e){toast(e.message)}}};
+
 load();
 </script></body></html>`;
 }
@@ -230,7 +300,7 @@ export function mountDashboard(app, client) {
       await guild.channels.fetch();
       await guild.roles.fetch();
       res.json({
-        channels: guild.channels.cache.filter(c => c.isTextBased() && c.guild).map(c => ({ id: c.id, name: c.name })).sort((a,b)=>a.name.localeCompare(b.name)),
+        channels: guild.channels.cache.filter(c => c.guild && (c.isTextBased() || c.isVoiceBased())).map(c => ({ id: c.id, name: c.name, type: c.type })).sort((a,b)=>a.name.localeCompare(b.name)),
         roles: guild.roles.cache.filter(r => r.id !== guild.id && !r.managed).map(r => ({ id: r.id, name: r.name, position: r.position })).sort((a,b)=>b.position-a.position),
       });
     } catch { res.status(500).json({ error: 'تعذر تحميل القنوات والرتب' }); }
@@ -275,6 +345,124 @@ export function mountDashboard(app, client) {
       res.json({ ok: true });
     } catch (error) { res.status(400).json({ error: error.message || 'فشل تعديل الرتبة' }); }
   });
+  app.get('/dashboard/api/levels', async (req, res) => {
+    try {
+      const config = await getLevelingConfig(client, guildId);
+      const leaderboard = await getLeaderboard(client, guildId, 20);
+      res.json({ config, leaderboard });
+    } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل اليفل' }); }
+  });
+  app.post('/dashboard/api/levels', async (req, res) => {
+    try {
+      const actor = await (await client.guilds.fetch(guildId)).members.fetch(req.dashboardUser.id);
+      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== actor.guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });
+      const current = await getLevelingConfig(client, guildId);
+      const body = req.body || {};
+      const min = Number(body.xpPerMessage?.min), max = Number(body.xpPerMessage?.max), cooldown = Number(body.xpCooldown), multiplier = Number(body.xpMultiplier);
+      if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min || max > 1000 || !Number.isFinite(cooldown) || cooldown < 0 || cooldown > 3600 || !Number.isFinite(multiplier) || multiplier < 0.1 || multiplier > 10) return res.status(400).json({ error: 'راجع قيم XP والوقت والمضاعف' });
+      const roleRewards = body.roleRewards && typeof body.roleRewards === 'object' && !Array.isArray(body.roleRewards) ? body.roleRewards : current.roleRewards || {};
+      const guild = await client.guilds.fetch(guildId);
+      for (const [level, roleId] of Object.entries(roleRewards)) {
+        if (!/^\d+$/.test(level) || Number(level) < 1 || Number(level) > 1000) return res.status(400).json({ error: 'رقم Level غير صالح في مكافآت الرتب' });
+        const role = await guild.roles.fetch(String(roleId)).catch(() => null);
+        if (!role || role.managed || !role.editable) return res.status(400).json({ error: 'إحدى رتب المكافآت غير صالحة أو البوت لا يستطيع إدارتها' });
+      }
+      const next = { ...current, enabled: body.enabled !== false, xpPerMessage: { min, max }, xpCooldown: cooldown, xpMultiplier: multiplier, levelUpChannel: body.levelUpChannel || null, levelUpMessage: String(body.levelUpMessage || current.levelUpMessage).slice(0,1800), announceLevelUp: body.announceLevelUp !== false, roleRewards };
+      if (next.levelUpChannel) {
+        const ch = await guild.channels.fetch(next.levelUpChannel).catch(() => null);
+        if (!ch?.isTextBased()) return res.status(400).json({ error: 'قناة إعلان اليفل غير صالحة' });
+      }
+      await saveLevelingConfig(client, guildId, next);
+      res.json({ ok: true });
+    } catch (error) { res.status(400).json({ error: error.message || 'تعذر حفظ إعدادات اليفل' }); }
+  });
+  app.post('/dashboard/api/levels/user', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const actor = await guild.members.fetch(req.dashboardUser.id);
+      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });
+      const { userId, action, amount } = req.body || {};
+      if (!/^\d{17,20}$/.test(String(userId || '')) || !Number.isInteger(amount) || amount < 0 || amount > 1000) return res.status(400).json({ error: 'بيانات العضو أو المستوى غير صحيحة' });
+      await guild.members.fetch(userId);
+      if (action === 'set') await setUserLevel(client, guildId, userId, amount);
+      else if (action === 'add' && amount > 0) await addLevels(client, guildId, userId, amount);
+      else if (action === 'remove' && amount > 0) await removeLevels(client, guildId, userId, amount);
+      else return res.status(400).json({ error: 'الإجراء أو القيمة غير صالحة' });
+      res.json({ ok: true });
+    } catch (error) { res.status(400).json({ error: error.message || 'تعذر تعديل مستوى العضو' }); }
+  });
+  app.get('/dashboard/api/games/counting', async (req, res) => {
+    try {
+      const config = await getCountingGameConfig(client, guildId);
+      const { getExpectedCountValue } = await import('../services/countingGameService.js');
+      res.json({ config, expected: getExpectedCountValue(config) });
+    } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل لعبة العدّ' }); }
+  });
+  app.post('/dashboard/api/games/counting', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const actor = await guild.members.fetch(req.dashboardUser.id);
+      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });
+      const body = req.body || {};
+      if (body.enabled === false) await disableCountingGame(client, guildId);
+      else {
+        const channel = await guild.channels.fetch(String(body.channelId || '')).catch(() => null);
+        const systems = getCountingSystemChoices().map(x => x.value);
+        if (!channel?.isTextBased() || !systems.includes(body.system)) return res.status(400).json({ error: 'اختار قناة ونظام عدّ صحيح' });
+        await activateCountingGame(client, guildId, channel.id, body.system);
+      }
+      res.json({ ok: true });
+    } catch (error) { res.status(400).json({ error: error.message || 'تعذر تحديث لعبة العدّ' }); }
+  });
+  app.post('/dashboard/api/games/counting/reset', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const actor = await guild.members.fetch(req.dashboardUser.id);
+      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });
+      await resetCountingGame(client, guildId, 1);
+      res.json({ ok: true });
+    } catch (error) { res.status(400).json({ error: error.message || 'تعذر إعادة ضبط اللعبة' }); }
+  });
+  app.get('/dashboard/api/voice', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const player = client.riffy?.players?.get(guildId);
+      const channel = player?.voiceChannel ? guild.channels.cache.get(player.voiceChannel) : null;
+      const music = getGuildMusicData(guildId);
+      res.json({ connected: Boolean(player && channel), channelId: channel?.id || null, channelName: channel?.name || null, stay: Boolean(music.twentyFourSeven) });
+    } catch (error) { res.status(500).json({ error: error.message || 'تعذر قراءة حالة الصوت' }); }
+  });
+  app.post('/dashboard/api/voice', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const actor = await guild.members.fetch(req.dashboardUser.id);
+      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });
+      const body = req.body || {};
+      const music = getGuildMusicData(guildId);
+      if (body.action === 'leave') {
+        const player = client.riffy?.players?.get(guildId);
+        if (player) player.destroy();
+        music.twentyFourSeven = false;
+        await updateGuildConfig(client, guildId, { musicVoice: { enabled: false, channelId: null } });
+        return res.json({ ok: true });
+      }
+      if (body.action !== 'join' || !client.riffy) return res.status(503).json({ error: 'نظام الصوت غير جاهز أو الإجراء غير صالح' });
+      const channel = await guild.channels.fetch(String(body.channelId || '')).catch(() => null);
+      if (!channel?.isVoiceBased() || !channel.joinable) return res.status(400).json({ error: 'الروم غير صالح أو البوت لا يملك صلاحية الدخول' });
+      const me = guild.members.me;
+      const perms = channel.permissionsFor(me);
+      if (!perms?.has(PermissionFlagsBits.Connect)) return res.status(403).json({ error: 'البوت يحتاج صلاحية Connect في الروم' });
+      const textChannel = guild.systemChannel || guild.channels.cache.find(ch => ch.isTextBased() && ch.permissionsFor(me)?.has(PermissionFlagsBits.SendMessages));
+      if (!textChannel) return res.status(400).json({ error: 'لا توجد قناة نصية يستطيع البوت استخدامها' });
+      const current = client.riffy.players?.get(guildId);
+      if (current && current.voiceChannel !== channel.id) current.destroy();
+      const player = client.riffy.createConnection({ guildId, voiceChannel: channel.id, textChannel: textChannel.id, deaf: true });
+      music.twentyFourSeven = body.stay !== false;
+      await updateGuildConfig(client, guildId, { musicVoice: { enabled: music.twentyFourSeven, channelId: channel.id } });
+      res.json({ ok: true, channelId: channel.id });
+    } catch (error) { res.status(400).json({ error: error.message || 'تعذر إدخال البوت للروم' }); }
+  });
+
   app.post('/dashboard/api/settings', async (req, res) => {
     try {
       const channels = req.body?.logging?.channels;
