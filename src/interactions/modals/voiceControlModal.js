@@ -41,6 +41,34 @@ async function execute(interaction, client, args) {
             return interaction.reply({ content: limit === 0 ? '✅ تم إزالة حد الأعضاء.' : `✅ الحد الأقصى للروم أصبح ${limit} أعضاء.`, ephemeral: true });
         }
 
+        if (customId === 'voice_modal_bitrate') {
+            if (!/^\\d{1,3}$/.test(value)) {
+                return interaction.reply({ content: '❌ اكتب رقم Bitrate صحيح من 8 إلى 384 kbps.', ephemeral: true });
+            }
+            const bitrateKbps = Number(value);
+            if (bitrateKbps < 8 || bitrateKbps > 384) {
+                return interaction.reply({ content: '❌ الـ Bitrate لازم يكون من 8 إلى 384 kbps.', ephemeral: true });
+            }
+
+            const bitrate = bitrateKbps * 1000;
+            await channel.setBitrate(bitrate);
+
+            const config = await getJoinToCreateConfig(client, interaction.guild.id);
+            config.temporaryChannels ||= {};
+            config.ownerProfiles ||= {};
+            const current = config.temporaryChannels[channelId];
+            if (current && current.ownerId === interaction.user.id) {
+                current.bitrate = bitrate;
+            }
+            config.ownerProfiles[interaction.user.id] = {
+                ...(config.ownerProfiles[interaction.user.id] || {}),
+                bitrate
+            };
+            await saveJoinToCreateConfig(client, interaction.guild.id, config);
+
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_ROOM_UPDATE, data: { title: 'Voice room bitrate changed', quoted: false, lines: [`**Room:** ${channel}`, `**New bitrate:** ${bitrateKbps} kbps`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Room owner changed the voice bitrate'] } });
+            return interaction.reply({ content: `🎵 تم تغيير جودة الصوت إلى **${bitrateKbps} kbps** بنجاح.`, ephemeral: true });
+        }
 
         if (customId === 'voice_modal_transfer') {
             const memberId = extractMemberId(value);
@@ -111,6 +139,7 @@ async function execute(interaction, client, args) {
 export default [
     { name: 'voice_modal_rename', execute },
     { name: 'voice_modal_limit', execute },
+    { name: 'voice_modal_bitrate', execute },
     { name: 'voice_modal_transfer', execute },
     { name: 'voice_modal_trust', execute },
     { name: 'voice_modal_untrust', execute }
