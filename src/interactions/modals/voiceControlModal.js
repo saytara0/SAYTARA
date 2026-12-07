@@ -42,12 +42,13 @@ async function execute(interaction, client, args) {
         }
 
         if (customId === 'voice_modal_bitrate') {
-            if (!/^\\d{1,3}$/.test(value)) {
-                return interaction.reply({ content: '❌ اكتب رقم Bitrate صحيح من 8 إلى 384 kbps.', ephemeral: true });
+            if (!/^\d{1,3}$/.test(value)) {
+                return interaction.reply({ content: '❌ اكتب رقم Bitrate صحيح.', ephemeral: true });
             }
             const bitrateKbps = Number(value);
-            if (bitrateKbps < 8 || bitrateKbps > 384) {
-                return interaction.reply({ content: '❌ الـ Bitrate لازم يكون من 8 إلى 384 kbps.', ephemeral: true });
+            const maxBitrateKbps = [96, 128, 256, 384][interaction.guild.premiumTier] || 96;
+            if (bitrateKbps < 8 || bitrateKbps > maxBitrateKbps) {
+                return interaction.reply({ content: `❌ السيرفر بيدعم Bitrate من 8 إلى ${maxBitrateKbps} kbps حسب مستوى الـ Boost الحالي.`, ephemeral: true });
             }
 
             const bitrate = bitrateKbps * 1000;
