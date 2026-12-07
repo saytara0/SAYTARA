@@ -122,7 +122,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}.shell{
 <button data-page="botsettings"><i>⚙</i> إعدادات البوت</button>
 <button data-page="shortcuts"><i>⌨</i> الاختصارات والأوامر</button>
 <button data-page="commands"><i>☷</i> كل أوامر البوت</button>
-<button data-page="serverconfig"><i>⚙</i> إعدادات السيرفر
+<button data-page="serverconfig"><i>⚙</i> إعدادات السيرفر</button>
 </nav><div class="sidefoot">SAYTARA CONTROL · لوحة خاصة وآمنة</div></aside>
 <main class="main"><header class="top"><div><div class="eyebrow">CONTROL CENTER / SAYTARA</div><h1 id="pageTitle">الرئيسية</h1><div class="sub" id="guildName">جاري تحميل بيانات السيرفر...</div></div><div class="user"><img id="avatar" class="avatar" alt=""><div><strong id="userName">Admin</strong><div class="sub">مدير لوحة التحكم</div></div><button id="logout" class="btn secondary">خروج</button></div></header>
 <section id="home" class="section active"><div class="grid">
