@@ -21,12 +21,12 @@ function componentsForTargets(game, action) {
 }
 
 function statusEmbed(game) {
-  const lobbyText = \`اضغط انضمام للدخول أو خروج لو حبيت تنسحب.\n⏳ بداية اللعبة: <t:\${Math.floor(game.startAt / 1000)}:R> (مطلوب 5 لاعبين على الأقل).\`;
+  const lobbyText = `اضغط انضمام للدخول أو خروج لو حبيت تنسحب.\n⏳ بداية اللعبة: <t:${Math.floor(game.startAt / 1000)}:R> (مطلوب 5 لاعبين على الأقل).`;
   const phaseText = game.phase === 'night' ? '🌙 الليل' : '☀️ التصويت النهاري';
   return new EmbedBuilder()
     .setColor(0x5865F2)
     .setTitle('🕵️ لعبة المافيا — Saytara')
-    .setDescription(\`**اللاعبين (\${game.players.length}/\${MAX_PLAYERS}):**\n\${game.players.map(p => \`\${p.alive ? '🟢' : '💀'} <@\${p.id}>\`).join('\n') || 'لسه محدش انضم'}\n\n\${game.phase === 'lobby' ? lobbyText : \`**المرحلة:** \${phaseText}\`}\`)
+    .setDescription(`**اللاعبين (${game.players.length}/${MAX_PLAYERS}):**\n${game.players.map(p => \`${p.alive ? '🟢' : '💀'} <@${p.id}>\`).join('\n') || 'لسه محدش انضم'}\n\n${game.phase === 'lobby' ? lobbyText : \`**المرحلة:** ${phaseText}\`}`)
     .setFooter({ text: 'الأدوار بتتبعت في الخاص بسرية' });
 }
 
