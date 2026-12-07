@@ -236,13 +236,13 @@ try {
         .setColor('#8B5CF6')
         .setTitle('🎧 SAYTARA | Temporary Voice')
         .setDescription(
-            `Welcome to your own voice channel!\n\n` +
+            `Welcome to your own voice channel!\n\n**🛡️ Trusted members can enter while the room is locked.**\n\n` +
             `**👑 Room Owner:** <@${member.id}>\n` +
             `**🔊 Room Name:** ${tempChannel.name}\n` +
             `**👥 Members:** ${tempChannel.members.size}\n\n` +
             `Enjoy your stay!`
         )
-        .setThumbnail(member.user.displayAvatarURL())
+        .setThumbnail(guild.iconURL({ size: 256 }) || member.user.displayAvatarURL())
         .setFooter({ text: 'SAYTARA Voice System' })
         .setTimestamp();
     
@@ -272,7 +272,6 @@ const row2 = new ActionRowBuilder().addComponents(
         .setLabel('Set Limit')
         .setEmoji('👥')
         .setStyle(ButtonStyle.Secondary),
-
     new ButtonBuilder()
         .setCustomId(`voice_kick:${tempChannel.id}`)
         .setLabel('Kick')
@@ -280,10 +279,27 @@ const row2 = new ActionRowBuilder().addComponents(
         .setStyle(ButtonStyle.Danger)
 );
 
+const row3 = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+        .setCustomId(`voice_transfer:${tempChannel.id}`)
+        .setLabel('Transfer Owner')
+        .setEmoji('👑')
+        .setStyle(ButtonStyle.Primary),
+    new ButtonBuilder()
+        .setCustomId(`voice_trust:${tempChannel.id}`)
+        .setLabel('Trust')
+        .setEmoji('🛡️')
+        .setStyle(ButtonStyle.Success),
+    new ButtonBuilder()
+        .setCustomId(`voice_untrust:${tempChannel.id}`)
+        .setLabel('Untrust')
+        .setEmoji('🚫')
+        .setStyle(ButtonStyle.Danger)
+);
 
-   await tempChannel.send({
+await tempChannel.send({
     embeds: [welcomeEmbed],
-    components: [row1, row2]
+    components: [row1, row2, row3]
 });
 
     logger.info(`Welcome message sent in voice channel ${tempChannel.id}`);
