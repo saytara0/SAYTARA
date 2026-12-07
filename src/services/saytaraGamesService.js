@@ -35,6 +35,12 @@ function editBattleLobbyButtons(game){
   new ButtonBuilder().setCustomId('saytara_game:leave:'+game.guildId).setLabel('خروج').setEmoji('🚪').setStyle(ButtonStyle.Secondary)
  )];
 }
+function editBattleSubmissionButtons(game){
+ return [new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId('saytara_game:submit:'+game.guildId).setLabel('تسليم الإيديت').setEmoji('📩').setStyle(ButtonStyle.Success),
+  new ButtonBuilder().setCustomId('saytara_game:withdraw:'+game.guildId).setLabel('انسحاب').setEmoji('🚪').setStyle(ButtonStyle.Danger)
+ )];
+}
 export async function startEditBattle(channel,host){
  const existing=active(channel.guildId);if(existing)return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
  const theme=themes[Math.floor(Math.random()*themes.length)];
@@ -49,7 +55,7 @@ export async function startEditBattle(channel,host){
  game.timer=setTimeout(async()=>{
   if(games.get(key(game.guildId))!==game||game.phase!=='lobby')return;
   clear(game);game.phase='submissions';
-  await game.message.edit({embeds:[new EmbedBuilder().setColor(0x22c55e).setTitle('🚀 بدأ SAYTARA EDIT BATTLE!').setDescription('**التحدي:** '+game.theme+'\n\n**المشاركين:** '+(game.players.size?[...game.players.values()].map(p=>'<@'+p.id+'>').join('، '):'لم ينضم أحد في وقت الانتظار')+'\n\n📩 باب التسليم مفتوح لمدة **10 دقائق**. ابعت مشاركتك بالأمر: `!تسليم رابط_الإيديت`.\nبعد انتهاء الوقت يبدأ التصويت تلقائياً، أو يقدر صاحب التحدي يكتب `!تصويت`.\n\n🏆 الفائز: **100 نقطة** · كل مشاركة: **10 نقاط**.')],components:[]}).catch(()=>{});
+  await game.message.edit({embeds:[new EmbedBuilder().setColor(0x22c55e).setTitle('🚀 بدأ SAYTARA EDIT BATTLE!').setDescription('**التحدي:** '+game.theme+'\n\n**المشاركين:** '+(game.players.size?[...game.players.values()].map(p=>'<@'+p.id+'>').join('، '):'لم ينضم أحد في وقت الانتظار')+'\n\n📩 باب التسليم مفتوح لمدة **10 دقائق**. اضغط زر **تسليم الإيديت** ثم ابعت الفيديو مباشرةً هنا، أو ابعت رابط الإيديت.\nتقدر تنسحب في أي وقت قبل انتهاء التسليم. بعد انتهاء الوقت يبدأ التصويت تلقائياً، أو يقدر صاحب التحدي يكتب `!تصويت`.\n\n🏆 الفائز: **100 نقطة** · كل مشاركة: **10 نقاط**.')],components:editBattleSubmissionButtons(game)}).catch(()=>{});
   game.timer=setTimeout(()=>finishSubmissions(game).catch(()=>{}),10*60*1000);
  },30_000);
  return {ok:true,theme};
@@ -77,11 +83,17 @@ async function finishEditBattle(game){
 export async function submitEdit(message,url){
  const g=active(message.guild.id);
  if(!g||g.type!=='editbattle'||g.phase!=='submissions')return false;
- if(!/^https?:\/\//i.test(url)||url.length>500)return message.reply('ابعت رابط صحيح يبدأ بـ https:// أو http://');
- if(g.submissions.has(message.author.id))return message.reply('أنت سلّمت مشاركة بالفعل. مش مسموح بأكتر من مشاركة.');
+ const attachment=[...message.attachments.values()].find(a=>a.contentType?.startsWith('video/')||/\\.(mp4|mov|webm|m4v)$/i.test(a.name||''));
+ const submissionUrl=(url||'').trim()||attachment?.url||'';
+ if(!/^https?:\\/\\//i.test(submissionUrl)||submissionUrl.length>5000){
+  if(g.awaitingSubmissions?.has(message.author.id)) await message.reply('📩 ابعت فيديو مرفق أو رابط يبدأ بـ http:// أو https://.');
+  return Boolean(g.awaitingSubmissions?.has(message.author.id));
+ }
+ if(g.submissions.has(message.author.id))return message.reply('أنت سلّمت مشاركة بالفعل. اضغط انسحاب لو عايز تلغيها.');
  if(g.submissions.size>=25)return message.reply('وصلنا للحد الأقصى للمشاركات في الجولة دي (25).');
- g.submissions.set(message.author.id,{url,name:message.member?.displayName||message.author.username});
- await message.reply('✅ تم استلام مشاركتك في SAYTARA EDIT BATTLE!');
+ g.submissions.set(message.author.id,{url:submissionUrl,name:message.member?.displayName||message.author.username});
+ g.awaitingSubmissions?.delete(message.author.id);
+ await message.reply('✅ تم استلام إيديتك في SAYTARA EDIT BATTLE!');
  return true;
 }
 export async function startMindGames(channel){
@@ -97,6 +109,17 @@ export async function startMindGames(channel){
 export async function handleSaytaraGameButton(interaction,args){
  const [action,guildId,value]=args;const g=active(guildId);
  if(!g)return interaction.reply({content:'الجولة انتهت بالفعل.',ephemeral:true});
+ if(g.type==='editbattle'&&g.phase==='submissions'&&action==='submit'){
+  if(g.submissions.has(interaction.user.id))return interaction.reply({content:'إيديتك متسلم بالفعل. لو عايز تلغيه اضغط انسحاب.',ephemeral:true});
+  g.awaitingSubmissions.add(interaction.user.id);
+  return interaction.reply({content:'📩 ابعت الفيديو كمرفق في الروم ده، أو ابعت رابط الإيديت في الرسالة الجاية. هسجل أول فيديو أو رابط تبعته.',ephemeral:true});
+ }
+ if(g.type==='editbattle'&&g.phase==='submissions'&&action==='withdraw'){
+  const hadSubmission=g.submissions.delete(interaction.user.id);
+  g.awaitingSubmissions?.delete(interaction.user.id);
+  g.players.delete(interaction.user.id);
+  return interaction.reply({content:hadSubmission?'🚪 تم سحب مشاركتك والانسحاب من التحدي.':'🚪 تم انسحابك من التحدي.',ephemeral:true});
+ }
  if(g.type==='editbattle'&&g.phase==='lobby'&&(action==='join'||action==='leave')){
   if(action==='join'){
    if(g.players.has(interaction.user.id))return interaction.reply({content:'أنت داخل التحدي بالفعل 🎮',ephemeral:true});
