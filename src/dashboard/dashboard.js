@@ -681,7 +681,14 @@ export function mountDashboard(app, client) {
     try {
       const guild=await client.guilds.fetch(guildId); const actor=await guild.members.fetch(req.dashboardUser.id);
       if(!actor.permissions.has(PermissionFlagsBits.ManageGuild)&&actor.id!==guild.ownerId)return res.status(403).json({error:'تحتاج صلاحية Manage Server'});
+      const previous=await getCustomGameContent(client,guildId);
       const saved=await saveCustomGameContent(client,guildId,req.body||{});
+      const removed=previous.imageQuestions.filter(old=>old.assetMessageId&&!saved.imageQuestions.some(item=>item.id===old.id));
+      if(removed.length){
+        const channels=await guild.channels.fetch();
+        const assets=channels.find(ch=>ch.type===0&&ch.name==='saytara-game-assets');
+        if(assets)for(const item of removed){const message=await assets.messages.fetch(item.assetMessageId).catch(()=>null);if(message)await message.delete().catch(()=>{});}
+      }
       res.json({ok:true,...saved});
     } catch(error){res.status(400).json({error:error.message||'تعذر حفظ أسئلة الألعاب'});}
   });
