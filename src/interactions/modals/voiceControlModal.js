@@ -18,7 +18,7 @@ async function execute(interaction, client, args) {
 
     try {
         if (interaction.customId.startsWith('voice_modal_rename:')) {
-            const name = sanitizeInput(value, 100).replace(/[\\r\\n\\t]/g, ' ').replace(/\\s+/g, ' ').trim();
+            const name = sanitizeInput(value, 100).replace(/[\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim();
             if (!name) {
                 return interaction.reply({ content: '❌ اكتب اسم صحيح للروم.', ephemeral: true });
             }
@@ -27,7 +27,7 @@ async function execute(interaction, client, args) {
         }
 
         if (interaction.customId.startsWith('voice_modal_limit:')) {
-            if (!/^\\d{1,2}$/.test(value) || Number(value) > 99) {
+            if (!/^\d{1,2}$/.test(value) || Number(value) > 99) {
                 return interaction.reply({ content: '❌ اكتب رقم من 0 إلى 99. الرقم 0 يعني بدون حد.', ephemeral: true });
             }
             const limit = Number(value);
@@ -36,8 +36,8 @@ async function execute(interaction, client, args) {
         }
 
         if (interaction.customId.startsWith('voice_modal_kick:')) {
-            const memberId = value.match(/^<@!?(\\d+)>$/)?.[1] || value;
-            if (!/^\\d{17,20}$/.test(memberId)) {
+            const memberId = value.match(/^<@!?(\d+)>$/)?.[1] || value;
+            if (!/^\d{17,20}$/.test(memberId)) {
                 return interaction.reply({ content: '❌ اكتب ID صحيح أو اعمل منشن للعضو.', ephemeral: true });
             }
             const member = await interaction.guild.members.fetch(memberId).catch(() => null);
