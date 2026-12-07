@@ -52,8 +52,42 @@ export default {
 
         const targetUser = interaction.options.getUser("target");
         const member = interaction.options.getMember("target");
-        const durationMinutes = interaction.options.getInteger("duration");
+        const rawDuration = interaction._isPrefixCommand
+            ? interaction.options.get("duration")
+            : interaction.options.getInteger("duration");
         const reason = interaction.options.getString("reason") || "No reason provided";
+
+        // Prefix format: 30s, 1m, 2h, 1d, 1w.
+        // Slash commands continue to use the existing duration choices (minutes).
+        let durationMs;
+        let durationDisplay;
+        if (interaction._isPrefixCommand) {
+            const match = String(rawDuration || "").trim().match(/^(\\d+)\\s*(s|m|h|d|w)$/i);
+            if (!match) {
+                await InteractionHelper.safeEditReply(interaction, {
+                    content: "❌ اكتب المدة بالشكل الصحيح: \`30s\` للثواني، \`1m\` للدقيقة، \`2h\` للساعات، \`1d\` لليوم، \`1w\` للأسبوع.",
+                });
+                return;
+            }
+
+            const amount = Number(match[1]);
+            const unit = match[2].toLowerCase();
+            const unitMs = { s: 1000, m: 60000, h: 3600000, d: 86400000, w: 604800000 };
+            durationMs = amount * unitMs[unit];
+            const unitNames = { s: "ثانية", m: "دقيقة", h: "ساعة", d: "يوم", w: "أسبوع" };
+            durationDisplay = `${amount} ${unitNames[unit]}`;
+
+            if (!Number.isSafeInteger(durationMs) || durationMs < 1000 || durationMs > 28 * 24 * 60 * 60 * 1000) {
+                await InteractionHelper.safeEditReply(interaction, {
+                    content: "❌ المدة لازم تكون ثانية واحدة على الأقل، وبحد أقصى 28 يوم.",
+                });
+                return;
+            }
+        } else {
+            const durationMinutes = rawDuration;
+            durationMs = durationMinutes * 60 * 1000;
+            durationDisplay = durationChoices.find((c) => c.value === durationMinutes)?.name || `${durationMinutes} minutes`;
+        }
 
         if (!targetUser) {
             throw new TitanBotError(
@@ -86,7 +120,6 @@ export default {
             );
         }
 
-        const durationMs = durationMinutes * 60 * 1000;
         const result = await ModerationService.timeoutUser({
             guild: interaction.guild,
             member,
@@ -94,10 +127,6 @@ export default {
             durationMs,
             reason,
         });
-
-        const durationDisplay =
-            durationChoices.find((c) => c.value === durationMinutes)
-                ?.name || `${durationMinutes} minutes`;
 
         await InteractionHelper.safeEditReply(interaction, {
             embeds: [
