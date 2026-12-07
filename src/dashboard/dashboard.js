@@ -365,7 +365,33 @@ export function mountDashboard(app, client) {
       res.json({ roles, memberCount: members.length });
     } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل الرتب والأعضاء' }); }
   });
-  app.get('/dashboard/api/bot-profile', async (req, res) => {\n    try { if (!client.user) return res.status(503).json({ error: 'البوت لم يتصل بديسكورد بعد' }); res.json({ username: client.user.username, avatar: client.user.displayAvatarURL({ size: 256, extension: 'png' }) }); }\n    catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل بيانات البوت' }); }\n  });\n  app.post('/dashboard/api/bot-profile', async (req, res) => {\n    try {\n      const guild = await client.guilds.fetch(guildId);\n      const actor = await guild.members.fetch(req.dashboardUser.id);\n      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });\n      if (!client.user) return res.status(503).json({ error: 'البوت لم يتصل بديسكورد بعد' });\n      const username = String(req.body?.username || '').trim();\n      const avatar = req.body?.avatar;\n      if (!username && !avatar) return res.status(400).json({ error: 'اكتب اسماً جديداً أو اختر صورة' });\n      if (username && (username.length < 2 || username.length > 32)) return res.status(400).json({ error: 'اسم البوت يجب أن يكون بين 2 و32 حرفاً' });\n      if (avatar) {\n        if (typeof avatar !== 'string' || avatar.length > 4_300_000) return res.status(400).json({ error: 'حجم الصورة كبير جداً؛ الحد الأقصى 3MB' });\n        const match = avatar.match(/^data:image\\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/);\n        if (!match) return res.status(400).json({ error: 'صيغة الصورة غير مدعومة؛ استخدم PNG أو JPG أو WEBP أو GIF' });\n        const buffer = Buffer.from(match[2], 'base64');\n        if (!buffer.length || buffer.length > 3 * 1024 * 1024) return res.status(400).json({ error: 'حجم الصورة يجب ألا يزيد عن 3MB' });\n        await client.user.setAvatar(buffer);\n      }\n      if (username && username !== client.user.username) await client.user.setUsername(username);\n      res.json({ ok: true, username: client.user.username, avatar: client.user.displayAvatarURL({ size: 256, extension: 'png' }) });\n    } catch (error) { res.status(400).json({ error: error.message || 'تعذر تحديث بيانات البوت؛ قد تكون Discord فرضت مهلة لتغيير الاسم أو الصورة' }); }\n  });\n  app.get('/dashboard/api/roles/:roleId/members', async (req, res) => {
+  app.get('/dashboard/api/bot-profile', async (req, res) => {
+    try { if (!client.user) return res.status(503).json({ error: 'البوت لم يتصل بديسكورد بعد' }); res.json({ username: client.user.username, avatar: client.user.displayAvatarURL({ size: 256, extension: 'png' }) }); }
+    catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل بيانات البوت' }); }
+  });
+  app.post('/dashboard/api/bot-profile', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const actor = await guild.members.fetch(req.dashboardUser.id);
+      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });
+      if (!client.user) return res.status(503).json({ error: 'البوت لم يتصل بديسكورد بعد' });
+      const username = String(req.body?.username || '').trim();
+      const avatar = req.body?.avatar;
+      if (!username && !avatar) return res.status(400).json({ error: 'اكتب اسماً جديداً أو اختر صورة' });
+      if (username && (username.length < 2 || username.length > 32)) return res.status(400).json({ error: 'اسم البوت يجب أن يكون بين 2 و32 حرفاً' });
+      if (avatar) {
+        if (typeof avatar !== 'string' || avatar.length > 4_300_000) return res.status(400).json({ error: 'حجم الصورة كبير جداً؛ الحد الأقصى 3MB' });
+        const match = avatar.match(/^data:image\\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/);
+        if (!match) return res.status(400).json({ error: 'صيغة الصورة غير مدعومة؛ استخدم PNG أو JPG أو WEBP أو GIF' });
+        const buffer = Buffer.from(match[2], 'base64');
+        if (!buffer.length || buffer.length > 3 * 1024 * 1024) return res.status(400).json({ error: 'حجم الصورة يجب ألا يزيد عن 3MB' });
+        await client.user.setAvatar(buffer);
+      }
+      if (username && username !== client.user.username) await client.user.setUsername(username);
+      res.json({ ok: true, username: client.user.username, avatar: client.user.displayAvatarURL({ size: 256, extension: 'png' }) });
+    } catch (error) { res.status(400).json({ error: error.message || 'تعذر تحديث بيانات البوت؛ قد تكون Discord فرضت مهلة لتغيير الاسم أو الصورة' }); }
+  });
+  app.get('/dashboard/api/roles/:roleId/members', async (req, res) => {
     try {
       const guild = await client.guilds.fetch(guildId);
       const role = await guild.roles.fetch(req.params.roleId).catch(() => null);
