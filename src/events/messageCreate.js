@@ -24,6 +24,7 @@ import {
 } from '../services/countingGameService.js';
 
 const RANK_COMMAND_CHANNEL_ID = '1579444027957317673';
+const RATING_EDITS_CHANNEL_ID = '1551908230136074378';
 
 async function enforceRankCommandChannel(message) {
   if (message.channel.id === RANK_COMMAND_CHANNEL_ID) return true;
@@ -42,6 +43,11 @@ export default {
   async execute(message, client) {
     try {
       if (message.author.bot || !message.guild) return;
+
+      if (message.channel.id === RATING_EDITS_CHANNEL_ID) {
+        await message.react('❌').catch(error => logger.warn('Could not add ❌ reaction in rating-edits:', error));
+        await message.react('✅').catch(error => logger.warn('Could not add ✅ reaction in rating-edits:', error));
+      }
 
       logger.debug(`Message received from ${message.author.tag}: ${message.content}`);
 
