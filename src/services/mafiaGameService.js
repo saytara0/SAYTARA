@@ -31,6 +31,7 @@ function statusEmbed(game) {
 function lobbyComponents(game) {
   return [new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId(`mafia_join:${game.id}`).setLabel('انضم للعبة').setEmoji('🎮').setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId(`mafia_leave:${game.id}`).setLabel('خروج').setEmoji('🚪').setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId(`mafia_cancel:${game.id}`).setLabel('إلغاء').setStyle(ButtonStyle.Danger)
   )];
 }
@@ -126,7 +127,8 @@ export async function startMafiaLobby(message) {
   }
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const game = { id, guild: message.guild, guildId: message.guild.id, channelId: message.channel.id,
-    hostId: message.author.id, players: [{ id: message.author.id, name: message.member?.displayName || message.author.username, alive: true }],
+    hostId: message.author.id, startAt: Date.now() + 30_000,
+    players: [{ id: message.author.id, name: message.member?.displayName || message.author.username, alive: true }],
     phase: 'lobby' };
   games.set(id, game);
   game.message = await message.channel.send({ embeds: [statusEmbed(game)], components: lobbyComponents(game) });
@@ -151,6 +153,19 @@ export async function handleMafiaButton(interaction, client, args) {
     if (game.players.length >= MAX_PLAYERS) return interaction.reply({ content: 'اللعبة وصلت للحد الأقصى (20 لاعب).', ephemeral: true });
     const member = await game.guild.members.fetch(interaction.user.id);
     game.players.push({ id: member.id, name: member.displayName, alive: true });
+    return interaction.update({ embeds: [statusEmbed(game)], components: lobbyComponents(game) });
+  }
+
+  if (action === 'leave') {
+    if (game.phase !== 'lobby') return interaction.reply({ content: 'مينفعش تخرج من التسجيل بعد ما اللعبة تبدأ.', ephemeral: true });
+    if (!player) return interaction.reply({ content: 'أنت مش منضم للعبة أصلًا.', ephemeral: true });
+    game.players = game.players.filter(p => p.id !== interaction.user.id);
+    if (game.hostId === interaction.user.id && game.players.length) game.hostId = game.players[0].id;
+    if (game.players.length === 0) {
+      clearTimeout(game.startTimer);
+      games.delete(id);
+      return interaction.update({ content: '🚪 كل اللاعبين خرجوا، تم إلغاء اللعبة.', embeds: [], components: [] });
+    }
     return interaction.update({ embeds: [statusEmbed(game)], components: lobbyComponents(game) });
   }
 
