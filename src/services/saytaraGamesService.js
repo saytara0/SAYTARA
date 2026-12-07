@@ -34,7 +34,9 @@ export async function startEditBattle(channel,host){
  game.timer=setTimeout(()=>finishSubmissions(game).catch(()=>{}),10*60*1000);
  return {ok:true,theme};
 }
-export async function startEditVoting(guildId, actorId){const game=active(guildId);if(!game||game.type!=='editbattle'||game.phase!=='submissions')return {ok:false,error:'لا يوجد تحدي إيديت مفتوح للتصويت.'};if(game.hostId!==actorId)return {ok:false,error:'صاحب التحدي أو الإدارة فقط يقدروا يفتحوا التصويت.'};clear(game);await finishSubmissions(game);return {ok:true};}\nasync function finishSubmissions(game){
+export async function startEditVoting(guildId, actorId){const game=active(guildId);if(!game||game.type!=='editbattle'||game.phase!=='submissions')return {ok:false,error:'لا يوجد تحدي إيديت مفتوح للتصويت.'};if(game.hostId!==actorId)return {ok:false,error:'صاحب التحدي أو الإدارة فقط يقدروا يفتحوا التصويت.'};clear(game);await finishSubmissions(game);return {ok:true};}
+
+async function finishSubmissions(game){
  if(games.get(key(game.guildId))!==game||game.phase!=='submissions')return;
  if(!game.submissions.size){games.delete(key(game.guildId));return game.channel?.send('⌛ انتهى تحدي الإيديت من غير مشاركات.');}
  game.phase='voting';game.votes=new Map();
