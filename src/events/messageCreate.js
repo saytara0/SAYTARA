@@ -1,4 +1,5 @@
 import { handleRolePrefixCommand } from '../utils/rolePrefixCommands.js';
+import { handleQuickModerationCommands } from '../utils/quickModerationCommands.js';
 import { Events } from 'discord.js';
 import { logger } from '../utils/logger.js';
 import { getLevelingConfig, getUserLevelData, getLeaderboard, getXpForLevel } from '../services/leveling/leveling.js';
@@ -35,7 +36,10 @@ export default {
       if (countingProcessed) {
         return;
       }
-        const shortcutHandled = await handleQuickShortcuts(message, client);
+        const quickModerationHandled = await handleQuickModerationCommands(message, client);
+      if (quickModerationHandled) return;
+
+      const shortcutHandled = await handleQuickShortcuts(message, client);
       if (shortcutHandled) return;
 
       const roleCommandHandled = await handleRolePrefixCommand(message, client);
