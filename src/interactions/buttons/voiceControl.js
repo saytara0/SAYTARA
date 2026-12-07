@@ -45,7 +45,7 @@ async function execute(interaction, client, args) {
         return interaction.reply({ content: `👑 <@${interaction.user.id}> استلم ملكية الروم!`, ephemeral: false });
     }
 
-    if (action === 'voice_transfer' || action === 'voice_trust' || action === 'voice_untrust') {
+    if (action === 'voice_transfer' || action === 'voice_trust' || action === 'voice_untrust' || action === 'voice_block' || action === 'voice_unblock') {
         if (info.ownerId !== interaction.user.id) {
             return interaction.reply({ content: '❌ التحكم متاح لصاحب الروم فقط.', ephemeral: true });
         }
@@ -53,14 +53,17 @@ async function execute(interaction, client, args) {
             .setCustomId(`voice_select_${action.replace('voice_', '')}:${channelId}`)
             .setPlaceholder(
                 action === 'voice_transfer' ? 'اختار المالك الجديد' :
-                action === 'voice_trust' ? 'اختار العضو اللي هتعمله Trust' : 'اختار العضو اللي هتلغي عنه Trust'
+                action === 'voice_trust' ? 'اختار العضو اللي هتعمله Trust' :
+                action === 'voice_untrust' ? 'اختار العضو اللي هتلغي عنه Trust' :
+                action === 'voice_block' ? 'اختار العضو اللي هتمنعه من دخول الروم' : 'اختار العضو اللي هتلغي عنه Block'
             )
             .setMinValues(1)
             .setMaxValues(1);
         return interaction.reply({
             content: action === 'voice_transfer' ? '👑 اختار العضو اللي هتنقل له ملكية الروم:' :
                 action === 'voice_trust' ? '🛡️ اختار عضو من السيرفر عشان تسمح له يدخل والروم مقفول:' :
-                '🚫 اختار العضو اللي عايز تلغي عنه Trust:',
+                action === 'voice_untrust' ? '🚫 اختار العضو اللي عايز تلغي عنه Trust:' :
+                action === 'voice_block' ? '⛔ اختار العضو اللي هتمنعه من دخول الروم:' : '✅ اختار العضو اللي هتعمله Unblock:',
             components: [new ActionRowBuilder().addComponents(select)],
             ephemeral: true
         });
@@ -119,5 +122,5 @@ async function execute(interaction, client, args) {
 
 export default [
     'voice_lock', 'voice_hide', 'voice_rename', 'voice_limit',
-    'voice_transfer', 'voice_trust', 'voice_untrust', 'voice_take_ownership'
+    'voice_transfer', 'voice_trust', 'voice_untrust', 'voice_block', 'voice_unblock', 'voice_take_ownership'
 ].map(name => ({ name, execute }));
