@@ -114,7 +114,7 @@ async function handleQuickShortcuts(message, client) {
         const chunk = rows.slice(i, i + 20);
         const embed = createEmbed({
           title: i === 0 ? '🏆 ترتيب الليفل في السيرفر' : '🏆 تكملة ترتيب الليفل',
-          description: chunk.join('\\n'),
+          description: chunk.join('\n'),
           color: 'success'
         });
         if (i === 0) {
@@ -137,7 +137,7 @@ async function handleQuickShortcuts(message, client) {
       await message.channel.send({
         embeds: [createEmbed({
           title: `⭐ Level — ${message.member?.displayName || message.author.username}`,
-          description: `**الليفل بتاعك:** ${data.level}\\n**XP الحالي:** ${data.xp}/${nextLevelXp}\\n**إجمالي XP:** ${data.totalXp}`,
+          description: `**الليفل بتاعك:** ${data.level}\n**XP الحالي:** ${data.xp}/${nextLevelXp}\n**إجمالي XP:** ${data.totalXp}`,
           color: 'success'
         }).setThumbnail(message.author.displayAvatarURL({ size: 256, dynamic: true }))]
       });
@@ -153,7 +153,7 @@ async function handleQuickShortcuts(message, client) {
     const progressBar = '█'.repeat(filled) + '░'.repeat(barLength - filled);
     const embed = createEmbed({
       title: `🏆 Rank — ${message.member?.displayName || message.author.username}`,
-      description: `**الترتيب:** ${rankText}\\n**Level:** ${data.level}\\n**XP:** ${data.xp}/${nextLevelXp}\\n**Total XP:** ${data.totalXp}\\n\\n${progressBar} ${progress}%`,
+      description: `**الترتيب:** ${rankText}\n**Level:** ${data.level}\n**XP:** ${data.xp}/${nextLevelXp}\n**Total XP:** ${data.totalXp}\n\n${progressBar} ${progress}%`,
       color: 'success'
     }).setThumbnail(message.author.displayAvatarURL({ size: 256, dynamic: true }));
     await message.channel.send({ embeds: [embed] });
