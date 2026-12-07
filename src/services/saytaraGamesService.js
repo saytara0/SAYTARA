@@ -59,6 +59,7 @@ export async function submitEdit(message,url){
  if(!g||g.type!=='editbattle'||g.phase!=='submissions')return false;
  if(!/^https?:\/\//i.test(url)||url.length>500)return message.reply('ابعت رابط صحيح يبدأ بـ https:// أو http://');
  if(g.submissions.has(message.author.id))return message.reply('أنت سلّمت مشاركة بالفعل. مش مسموح بأكتر من مشاركة.');
+ if(g.submissions.size>=25)return message.reply('وصلنا للحد الأقصى للمشاركات في الجولة دي (25).');
  g.submissions.set(message.author.id,{url,name:message.member?.displayName||message.author.username});
  await message.reply('✅ تم استلام مشاركتك في SAYTARA EDIT BATTLE!');
  return true;
