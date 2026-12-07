@@ -1,6 +1,6 @@
 
 import { PermissionFlagsBits, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } from 'discord.js';
-import { getTemporaryChannelInfo } from '../../../utils/database.js';
+import { getTemporaryChannelInfo } from '../../utils/database.js';
 
 async function execute(interaction, client, args) {
     
