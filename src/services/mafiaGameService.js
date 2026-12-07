@@ -149,7 +149,11 @@ export async function handleMafiaButton(interaction, client, args) {
     if (!target) return interaction.reply({ content: 'اختار لاعب حي تاني.', ephemeral: true });
     if (player.role === 'mafia' && target.role === 'mafia') return interaction.reply({ content: 'مينفعش تختار زميلك في المافيا.', ephemeral: true });
     game.nightActions[player.role] = target.id;
-    await interaction.update({ content: `تم تسجيل اختيارك: **${target.name}**.`, components: [] });
+    if (player.role === 'detective') {
+      await interaction.update({ content: `🔎 نتيجة التحقيق في **${target.name}**: ${target.role === 'mafia' ? '🚨 من المافيا!' : '✅ مش من المافيا.'}`, components: [] });
+    } else {
+      await interaction.update({ content: `تم تسجيل اختيارك: **${target.name}**.`, components: [] });
+    }
     const required = alive(game).filter(p => ['mafia', 'doctor', 'detective'].includes(p.role)).length;
     if (Object.keys(game.nightActions).length >= required) {
       const victimId = game.nightActions.mafia;
