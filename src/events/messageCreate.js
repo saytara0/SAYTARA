@@ -16,7 +16,7 @@ import { enforceAbuseProtection, formatCooldownDuration } from '../utils/abusePr
 import { createEmbed } from '../utils/embeds.js';
 import { isCommandEnabled } from '../services/commandAccessService.js';
 import { startMafiaLobby } from '../services/mafiaGameService.js';
-import { startEditBattle, startMindGames, submitEdit, startEditVoting, getSaytaraLeaderboardText, startArabicFilmGame, handleArabicFilmGuess } from '../services/saytaraGamesService.js';
+import { startEditBattle, startMindGames, submitEdit, startEditVoting, getSaytaraLeaderboardText, startArabicFilmGame, startArabicImageGame, handleArabicFilmGuess } from '../services/saytaraGamesService.js';
 import {
   getCountingGameConfig,
   saveCountingGameConfig,
@@ -318,7 +318,12 @@ async function handleSaytaraGamesCommand(message, client) {
     return true;
   }
   if ([prefix+'خمن_الفيلم',prefix+'خمن_فيلم',prefix+'افلام',prefix+'أفلام'].includes(content)) {
-    const result = await startArabicFilmGame(message.channel);
+    const result = await startArabicFilmGame(message.channel, client);
+    if (!result.ok) await message.reply('❌ '+result.error);
+    return true;
+  }
+  if ([prefix+'خمن_صورة',prefix+'خمن_بالصورة',prefix+'خمن_مسلسل'].includes(content)) {
+    const result = await startArabicImageGame(message.channel, client);
     if (!result.ok) await message.reply('❌ '+result.error);
     return true;
   }
