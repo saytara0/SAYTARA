@@ -12,6 +12,14 @@ export default {
   category: 'Leveling',
 
   async execute(interaction, config, client) {
+    if (interaction.channelId !== '1579444027957317673') {
+      await InteractionHelper.safeReply(interaction, {
+        content: '❌ أوامر الرانك والليفل متاحة في روم الأوامر فقط: <#1579444027957317673>',
+        ephemeral: true,
+      });
+      return;
+    }
+
     await InteractionHelper.safeDefer(interaction);
 
     const levelingConfig = await getLevelingConfig(client, interaction.guildId);
