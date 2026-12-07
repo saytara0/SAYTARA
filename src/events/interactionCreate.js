@@ -360,7 +360,7 @@ export default {
               handler: 'general'
             }, interactionTraceContext));
           }
-        } else if (interaction.isStringSelectMenu()) {
+        } else if (interaction.isStringSelectMenu() || interaction.isUserSelectMenu()) {
           const [customId, ...args] = interaction.customId.split(':');
           const selectMenu = client.selectMenus.get(customId);
                     if (interaction.customId.startsWith('role_picker:')) {
