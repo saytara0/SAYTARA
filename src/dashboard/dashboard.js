@@ -6,6 +6,7 @@ import { getLevelingConfig, saveLevelingConfig, getLeaderboard, setUserLevel, ad
 import { getCountingGameConfig, activateCountingGame, disableCountingGame, resetCountingGame, getCountingSystemChoices } from '../services/countingGameService.js';
 import { getGuildMusicData } from '../services/music/playerStore.js';
 import { getMafiaGameStatus, cancelMafiaGame, startMafiaLobby } from '../services/mafiaGameService.js';
+import { getSaytaraGamesStatus, startEditBattle, startMindGames, stopSaytaraGame } from '../services/saytaraGamesService.js';
 import { commandAliases } from '../config/commands/commandAliases.js';
 import { getServerCounters, saveServerCounters, updateCounter, COUNTER_TYPE_CONFIG } from '../services/serverstatsService.js';
 import { getJoinToCreateConfig, saveJoinToCreateConfig } from '../utils/database.js';
@@ -181,7 +182,10 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}.shell{
 <div id="countStatus" class="notice">تحميل حالة اللعبة...</div>
 <div class="row"><button class="btn" id="saveCounting">حفظ وتشغيل اللعبة</button><button class="btn danger" id="disableCounting">إيقاف اللعبة</button><button class="btn secondary" id="resetCounting">إعادة ضبط من 1</button></div>
 </div>
-<div class="card"><h2>الألعاب الموجودة في البوت</h2><p>الألعاب والأوامر الترفيهية المسجلة في نسخة SAYTARA الحالية.</p><div id="gameCatalog" class="two">تحميل...</div></div><div class="card"><h2>حالة لعبة المافيا</h2><div class="field"><label>قناة بدء لعبة المافيا</label><select id="mafiaChannel"></select></div><div class="row"><button class="btn" id="startMafia">بدء لعبة المافيا</button><button class="btn danger" id="cancelMafia" disabled>إلغاء اللعبة الحالية</button></div><div id="mafiaStatus" class="notice">تحميل حالة اللعبة...</div></div></section>
+<div class="card"><h2>الألعاب الموجودة في البوت</h2><p>الألعاب والأوامر الترفيهية المسجلة في نسخة SAYTARA الحالية.</p><div id="gameCatalog" class="two">تحميل...</div></div><div class="card"><h2>حالة لعبة المافيا</h2><div class="field"><label>قناة بدء لعبة المافيا</label><select id="mafiaChannel"></select></div><div class="row"><button class="btn" id="startMafia">بدء لعبة المافيا</button><button class="btn danger" id="cancelMafia" disabled>إلغاء اللعبة الحالية</button></div><div id="mafiaStatus" class="notice">تحميل حالة اللعبة...</div></div>
+<div class="card"><h2>🎬 SAYTARA EDIT BATTLE</h2><p>تحدي إيديتس أسبوعي أو فوري: يختار البوت ثيم عشوائي، يستقبل روابط المشاركات، ثم يفتح التصويت ويحسب نقاط الفائزين.</p><div class="field"><label>قناة التحدي</label><select id="saytaraGameChannel"></select></div><div class="row"><button class="btn" id="startEditBattle">بدء تحدي الإيديت</button><button class="btn danger" id="stopSaytaraGame">إيقاف اللعبة النشطة</button></div><div class="notice" id="editBattleStatus">تحميل حالة التحدي...</div><p class="muted">أوامر Discord: <code>!editbattle</code> لبدء التحدي، <code>!تسليم رابط</code> للمشاركة، <code>!تصويت</code> لفتح التصويت.</p></div>
+<div class="card"><h2>🧠 SAYTARA MIND GAMES</h2><p>أسئلة ذكاء ومعلومات عامة للمجتمع كله. كل إجابة صحيحة تمنح 20 نقطة.</p><div class="row"><button class="btn" id="startMindGames">تشغيل جولة أسئلة</button></div><div class="notice" id="mindGamesStatus">تحميل حالة اللعبة...</div><p class="muted">أمر Discord: <code>!mindgames</code> أو <code>!سؤال</code>. لعرض النقاط: <code>!نقاط</code>.</p></div>
+<div class="card"><h2>🏆 ترتيب نقاط الألعاب</h2><div id="saytaraGameLeaderboard" class="muted">تحميل...</div></div></section>
 <section id="voice" class="section"><div class="card"><h2>التحكم في الروم الصوتي</h2><p>اختار أي روم صوتي في السيرفر وخلي البوت يدخل فيه. وضع 24/7 يمنعه من الخروج عند انتهاء الموسيقى أو الـ Queue.</p>
 <div class="field"><label>الروم الصوتي</label><select id="voiceChannel"></select></div>
 <div class="row"><button class="btn" id="joinVoice">دخول الروم وتفعيل 24/7</button><button class="btn danger" id="leaveVoice">خروج من الروم</button><button class="btn secondary" id="refreshVoice">تحديث الحالة</button></div>
@@ -234,9 +238,13 @@ $('botProfileImage').onchange=()=>{const file=$('botProfileImage').files?.[0];if
 $('saveBotProfile').onclick=async()=>{const username=$('botProfileName').value.trim(),file=$('botProfileImage').files?.[0];if(!username&&!file)return toast('غيّر الاسم أو اختار صورة أولاً');if(username.length>32)return toast('اسم البوت يجب ألا يزيد عن 32 حرفاً');if(file&&file.size>3*1024*1024)return toast('الصورة أكبر من 3MB');if(!confirm('تأكيد تغيير اسم أو صورة حساب البوت على Discord؟'))return;const btn=$('saveBotProfile');btn.disabled=true;try{let avatar=null;if(file)avatar=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('تعذر قراءة الصورة'));reader.readAsDataURL(file)});const d=await api('/bot-profile',{method:'POST',body:JSON.stringify({username,avatar})});$('botProfileCurrentName').textContent=d.username;$('botProfileName').value=d.username;$('botProfileAvatar').src=d.avatar||'';$('botProfileImage').value='';toast('تم تحديث اسم وصورة البوت بنجاح')}catch(e){toast(e.message)}finally{btn.disabled=false}};
 async function sendBotMessage(){const channelId=$('messageChannel').value,content=$('messageContent').value;if(!channelId||!content.trim())return toast('اختار قناة واكتب الرسالة');if(!confirm('إرسال الرسالة إلى #'+$('messageChannel').selectedOptions[0].text+'؟'))return;try{await api('/messages',{method:'POST',body:JSON.stringify({channelId,content})});toast('تم إرسال الرسالة من البوت');$('messageContent').value='';$('messageLength').textContent='0 / 2000'}catch(e){toast(e.message)}}
 $('sendMessage').onclick=sendBotMessage;$('messageContent').oninput=()=>$('messageLength').textContent=$('messageContent').value.length+' / 2000';
-async function loadGames(){const d=await api('/games');$('gameCatalog').innerHTML=d.commands.map(g=>'<div class="card" style="margin:0"><strong>🎮 /'+escapeHtml(g.name)+'</strong><p style="margin:6px 0 0">'+escapeHtml(g.description||'أمر ترفيهي')+'</p><span class="muted">قسم '+escapeHtml(g.category||'Fun')+'</span></div>').join('')+'<div class="card" style="margin:0"><strong>🕵️ لعبة المافيا</strong><p style="margin:6px 0 0">لعبة جماعية بأدوار سرية ومراحل ليل ونهار.</p><span class="muted">إمكانية بدء وإلغاء اللعبة من اللوحة</span></div>';$('mafiaChannel').innerHTML=metadata.channels.filter(x=>x.type===0||x.type===5).map(x=>'<option value="'+x.id+'"># '+escapeHtml(x.name)+'</option>').join('');const m=d.mafia;$('mafiaStatus').textContent=m.active?'نشطة · '+(m.phase==='lobby'?'انتظار اللاعبين':m.phase==='night'?'مرحلة الليل':'مرحلة النهار')+' · '+m.playerCount+'/'+m.maxPlayers+' لاعب · القناة: '+(metadata.channels.find(x=>x.id===m.channelId)?.name||m.channelId):'لا توجد لعبة مافيا نشطة حالياً';$('cancelMafia').disabled=!m.active}
+async function loadGames(){const d=await api('/games');$('saytaraGameChannel').innerHTML=metadata.channels.filter(x=>x.type===0||x.type===5).map(x=>'<option value="'+x.id+'"># '+escapeHtml(x.name)+'</option>').join('');$('gameCatalog').innerHTML=d.commands.map(g=>'<div class="card" style="margin:0"><strong>🎮 /'+escapeHtml(g.name)+'</strong><p style="margin:6px 0 0">'+escapeHtml(g.description||'أمر ترفيهي')+'</p><span class="muted">قسم '+escapeHtml(g.category||'Fun')+'</span></div>').join('')+'<div class="card" style="margin:0"><strong>🕵️ لعبة المافيا</strong><p style="margin:6px 0 0">لعبة جماعية بأدوار سرية ومراحل ليل ونهار.</p><span class="muted">إمكانية بدء وإلغاء اللعبة من اللوحة</span></div>';$('mafiaChannel').innerHTML=metadata.channels.filter(x=>x.type===0||x.type===5).map(x=>'<option value="'+x.id+'"># '+escapeHtml(x.name)+'</option>').join('');const m=d.mafia;$('mafiaStatus').textContent=m.active?'نشطة · '+(m.phase==='lobby'?'انتظار اللاعبين':m.phase==='night'?'مرحلة الليل':'مرحلة النهار')+' · '+m.playerCount+'/'+m.maxPlayers+' لاعب · القناة: '+(metadata.channels.find(x=>x.id===m.channelId)?.name||m.channelId):'لا توجد لعبة مافيا نشطة حالياً';$('cancelMafia').disabled=!m.active;const sg=d.saytara||{};$('editBattleStatus').textContent=sg.editBattle?.active?'نشط · '+(sg.editBattle.phase==='submissions'?'استقبال المشاركات':'التصويت')+' · '+sg.editBattle.submissions+' مشاركة · '+sg.editBattle.theme:'لا يوجد تحدي إيديت نشط';$('mindGamesStatus').textContent=sg.mindGames?.active?'جولة أسئلة نشطة في القناة المحددة':'لا توجد جولة أسئلة نشطة';$('saytaraGameLeaderboard').innerHTML=sg.leaderboard?.length?sg.leaderboard.map((u,i)=>'<div style="padding:7px;border-bottom:1px solid var(--line)">'+(i+1)+'. <@'+u.userId+'> — '+u.points+' نقطة</div>').join(''):'لسه مفيش نقاط مسجلة.'}
 $('startMafia').onclick=async()=>{const channelId=$('mafiaChannel').value;if(!channelId)return toast('اختار قناة نصية');if(!confirm('بدء لعبة المافيا في القناة المحددة؟'))return;try{await api('/games/mafia/start',{method:'POST',body:JSON.stringify({channelId})});await loadGames();toast('تم بدء لعبة المافيا')}catch(e){toast(e.message)}};
 $('cancelMafia').onclick=async()=>{if(!confirm('متأكد من إلغاء لعبة المافيا الحالية؟'))return;try{await api('/games/mafia/cancel',{method:'POST',body:'{}'});await loadGames();toast('تم إلغاء اللعبة')}catch(e){toast(e.message)}};
+$('startEditBattle').onclick=async()=>{const channelId=$('saytaraGameChannel').value;if(!channelId)return toast('اختار قناة التحدي');try{const d=await api('/games/editbattle/start',{method:'POST',body:JSON.stringify({channelId})});await loadGames();toast('بدأ تحدي الإيديت: '+d.theme)}catch(e){toast(e.message)}};
+$('startMindGames').onclick=async()=>{const channelId=$('saytaraGameChannel').value;if(!channelId)return toast('اختار قناة اللعبة');try{await api('/games/mindgames/start',{method:'POST',body:JSON.stringify({channelId})});await loadGames();toast('تم تشغيل SAYTARA MIND GAMES')}catch(e){toast(e.message)}};
+$('stopSaytaraGame').onclick=async()=>{if(!confirm('إيقاف لعبة SAYTARA النشطة؟'))return;try{await api('/games/saytara/stop',{method:'POST',body:'{}'});await loadGames();toast('تم إيقاف اللعبة')}catch(e){toast(e.message)}};
+
 
 $('logout').onclick=async()=>{await fetch('/dashboard/logout',{method:'POST'});location.reload()};
 async function loadFeatureMetadata(){
@@ -618,7 +626,7 @@ export function mountDashboard(app, client) {
           const data = command.data?.toJSON?.() || {};
           return { name: data.name || command.name || 'unknown', description: data.description || '', category: command.category || 'Fun' };
         }).sort((a,b) => a.name.localeCompare(b.name));
-      res.json({ commands, mafia: getMafiaGameStatus(guildId) });
+      res.json({ commands, mafia: getMafiaGameStatus(guildId), saytara: getSaytaraGamesStatus(guildId) });
     } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل الألعاب' }); }
   });
   app.post('/dashboard/api/games/mafia/start', async (req, res) => {
@@ -645,6 +653,35 @@ export function mountDashboard(app, client) {
       if (!cancelled) return res.status(404).json({ error: 'لا توجد لعبة مافيا نشطة' });
       res.json({ ok: true });
     } catch (error) { res.status(400).json({ error: error.message || 'تعذر إلغاء اللعبة' }); }
+  });
+  app.post('/dashboard/api/games/editbattle/start', async (req,res) => {
+    try {
+      const guild=await client.guilds.fetch(guildId); const actor=await guild.members.fetch(req.dashboardUser.id);
+      if(!actor.permissions.has(PermissionFlagsBits.ManageGuild)&&actor.id!==guild.ownerId)return res.status(403).json({error:'تحتاج صلاحية Manage Server'});
+      const channel=await guild.channels.fetch(String(req.body?.channelId||'')).catch(()=>null);
+      if(!channel?.isTextBased()||channel.guildId!==guildId)return res.status(400).json({error:'اختار قناة نصية صحيحة'});
+      const perms=channel.permissionsFor(guild.members.me);
+      if(!perms?.has(PermissionFlagsBits.ViewChannel)||!perms?.has(PermissionFlagsBits.SendMessages)||!perms?.has(PermissionFlagsBits.EmbedLinks))return res.status(403).json({error:'البوت يحتاج صلاحيات مشاهدة القناة وإرسال الرسائل والروابط المضمنة'});
+      const result=await startEditBattle(channel,actor.user);if(!result.ok)return res.status(409).json({error:result.error});res.json({ok:true,theme:result.theme});
+    } catch(error){res.status(400).json({error:error.message||'تعذر بدء تحدي الإيديت'});}
+  });
+  app.post('/dashboard/api/games/mindgames/start', async (req,res) => {
+    try {
+      const guild=await client.guilds.fetch(guildId); const actor=await guild.members.fetch(req.dashboardUser.id);
+      if(!actor.permissions.has(PermissionFlagsBits.ManageGuild)&&actor.id!==guild.ownerId)return res.status(403).json({error:'تحتاج صلاحية Manage Server'});
+      const channel=await guild.channels.fetch(String(req.body?.channelId||'')).catch(()=>null);
+      if(!channel?.isTextBased()||channel.guildId!==guildId)return res.status(400).json({error:'اختار قناة نصية صحيحة'});
+      const perms=channel.permissionsFor(guild.members.me);
+      if(!perms?.has(PermissionFlagsBits.ViewChannel)||!perms?.has(PermissionFlagsBits.SendMessages)||!perms?.has(PermissionFlagsBits.EmbedLinks))return res.status(403).json({error:'البوت يحتاج صلاحيات مشاهدة القناة وإرسال الرسائل والروابط المضمنة'});
+      const result=await startMindGames(channel);if(!result.ok)return res.status(409).json({error:result.error});res.json({ok:true});
+    } catch(error){res.status(400).json({error:error.message||'تعذر تشغيل Mind Games'});}
+  });
+  app.post('/dashboard/api/games/saytara/stop', async (req,res) => {
+    try {
+      const guild=await client.guilds.fetch(guildId); const actor=await guild.members.fetch(req.dashboardUser.id);
+      if(!actor.permissions.has(PermissionFlagsBits.ManageGuild)&&actor.id!==guild.ownerId)return res.status(403).json({error:'تحتاج صلاحية Manage Server'});
+      const stopped=await stopSaytaraGame(guildId,'تم إيقاف اللعبة من SAYTARA CONTROL');if(!stopped)return res.status(404).json({error:'لا توجد لعبة SAYTARA نشطة'});res.json({ok:true});
+    } catch(error){res.status(400).json({error:error.message||'تعذر إيقاف اللعبة'});}
   });
   app.get('/dashboard/api/games/counting', async (req, res) => {
     try {
