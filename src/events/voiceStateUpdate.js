@@ -206,11 +206,13 @@ userLimit: userLimit === 0 ? undefined : userLimit,
                     permissionOverwrites: [
                         {
                             id: member.id,
-                            allow: ['Connect', 'Speak', 'PrioritySpeaker', 'MoveMembers']
+                            allow: ['Connect', 'Speak', 'PrioritySpeaker'],
+                            deny: ['MoveMembers']
                         },
                         {
                             id: guild.id,
-                            allow: ['Connect', 'Speak']
+                            allow: ['Connect', 'Speak'],
+                            deny: ['MoveMembers']
                         }
                     ]
                 });
@@ -258,11 +260,6 @@ const row2 = new ActionRowBuilder().addComponents(
         .setLabel('Set Limit')
         .setEmoji('👥')
         .setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder()
-        .setCustomId(`voice_kick:${tempChannel.id}`)
-        .setLabel('Kick')
-        .setEmoji('🚫')
-        .setStyle(ButtonStyle.Danger)
 );
 
 const row3 = new ActionRowBuilder().addComponents(
@@ -342,7 +339,7 @@ await tempChannel.send({
                 await client.db.set(`guild:${guildId}:jointocreate`, config);
 
                 await channel.permissionOverwrites.edit(newOwnerId, {
-                    ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: true
+                    ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: false
                 });
                 await channel.permissionOverwrites.edit(previousOwnerId, {
                     ViewChannel: null, Connect: null, Speak: null, PrioritySpeaker: null, MoveMembers: false
