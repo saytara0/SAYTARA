@@ -1,4 +1,5 @@
 import { getTemporaryChannelInfo, getJoinToCreateConfig, saveJoinToCreateConfig } from '../../utils/database.js';
+import { logEvent, EVENT_TYPES } from '../../services/loggingService.js';
 
 async function execute(interaction, client, args) {
     const [channelId] = args;
@@ -39,6 +40,7 @@ async function execute(interaction, client, args) {
             await channel.permissionOverwrites.edit(interaction.user.id, {
                 ViewChannel: null, Connect: null, Speak: null, PrioritySpeaker: null, MoveMembers: false
             });
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_OWNER_TRANSFER, data: { title: 'Voice room ownership transferred', quoted: false, lines: [`**Room:** ${channel}`, `**Previous owner:** <@${interaction.user.id}>`, `**New owner:** <@${target.id}>`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Owner transferred the room using the voice panel'] } });
             return interaction.update({
                 content: `👑 تم نقل ملكية الروم إلى <@${target.id}> بنجاح.`,
                 components: []
@@ -61,6 +63,7 @@ async function execute(interaction, client, args) {
             if (target.voice.channelId === channelId) {
                 await target.voice.disconnect('Blocked by the temporary voice room owner').catch(() => {});
             }
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_BLOCK, data: { title: 'Member blocked from voice room', quoted: false, userId: target.id, lines: [`**Room:** ${channel}`, `**Blocked member:** <@${target.id}>`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Blocked by room owner (no custom reason supplied)'] } });
             return interaction.update({ content: `⛔ تم عمل Block لـ <@${target.id}>. مش هيقدر يدخل الروم إلا لما تعمل Unblock.`, components: [] });
         }
 
@@ -71,6 +74,7 @@ async function execute(interaction, client, args) {
             await channel.permissionOverwrites.edit(target.id, trusted.has(target.id)
                 ? { ViewChannel: true, Connect: true }
                 : { ViewChannel: null, Connect: null });
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_UNBLOCK, data: { title: 'Member unblocked from voice room', quoted: false, userId: target.id, lines: [`**Room:** ${channel}`, `**Member:** <@${target.id}>`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Block removed by room owner'] } });
             return interaction.update({ content: `✅ تم عمل Unblock لـ <@${target.id}>. يقدر يدخل الروم تاني.`, components: [] });
         }
 
@@ -85,6 +89,7 @@ async function execute(interaction, client, args) {
             current.trustedUserIds = [...trusted];
             await saveJoinToCreateConfig(client, interaction.guild.id, config);
             await channel.permissionOverwrites.edit(target.id, { ViewChannel: true, Connect: true });
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_ROOM_UPDATE, data: { title: 'Member trusted in voice room', quoted: false, userId: target.id, lines: [`**Room:** ${channel}`, `**Member:** <@${target.id}>`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Trusted by room owner'] } });
             return interaction.update({
                 content: `🛡️ تم إعطاء <@${target.id}> صلاحية Trust. يقدر يدخل حتى والروم مقفول.`,
                 components: []
@@ -96,6 +101,7 @@ async function execute(interaction, client, args) {
             current.trustedUserIds = [...trusted];
             await saveJoinToCreateConfig(client, interaction.guild.id, config);
             await channel.permissionOverwrites.edit(target.id, { Connect: null, ViewChannel: null });
+            await logEvent({ client, guildId: interaction.guild.id, eventType: EVENT_TYPES.VOICE_ROOM_UPDATE, data: { title: 'Voice room trust removed', quoted: false, userId: target.id, lines: [`**Room:** ${channel}`, `**Member:** <@${target.id}>`, `**Action by:** <@${interaction.user.id}>`, '**Reason:** Trust removed by room owner'] } });
             return interaction.update({ content: `🚫 تم إلغاء Trust عن <@${target.id}>.`, components: [] });
         }
 
