@@ -15,6 +15,7 @@ import { getCommandPrefix, getBotMessage, isBotOwner, isCommandCategoryEnabled, 
 import { enforceAbuseProtection, formatCooldownDuration } from '../utils/abuseProtection.js';
 import { createEmbed } from '../utils/embeds.js';
 import { isCommandEnabled } from '../services/commandAccessService.js';
+import { startMafiaLobby } from '../services/mafiaGameService.js';
 import {
   getCountingGameConfig,
   saveCountingGameConfig,
