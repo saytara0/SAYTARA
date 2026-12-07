@@ -17,7 +17,8 @@ async function execute(interaction, client, args) {
     const action = interaction.customId.split(':')[0];
 
     if (action === 'voice_take_ownership') {
-        if (interaction.member.voice?.channelId !== channelId) {
+        const claimant = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
+        if (!claimant || claimant.voice.channelId !== channelId) {
             return interaction.reply({ content: '❌ لازم تكون داخل الروم عشان تستلم ملكيته.', ephemeral: true });
         }
         const currentOwner = await interaction.guild.members.fetch(info.ownerId).catch(() => null);
