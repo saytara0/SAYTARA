@@ -11,6 +11,32 @@ export default {
     try {
       if (!newMember.guild) return;
 
+      // Announce only when a member starts boosting the server.
+      if (!oldMember.premiumSince && newMember.premiumSince) {
+        const config = await getGuildConfig(newMember.client, newMember.guild.id);
+        if (config.boostChannelId) {
+          const channel = await newMember.guild.channels.fetch(config.boostChannelId).catch(() => null);
+          const permissions = channel?.isTextBased?.() ? channel.permissionsFor(newMember.guild.members.me) : null;
+          if (permissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
+            const template = config.boostMessage || 'شكراً {user} على دعمك لسيرفر {server}! ❤️\nدعمك بيفرق معانا وبيساعد مجتمعنا يكبر ويقدم الأفضل. نورت عيلة SAYTARA! 🚀';
+            const description = template
+              .replaceAll('{user}', newMember.toString())
+              .replaceAll('{username}', newMember.user.username)
+              .replaceAll('{server}', newMember.guild.name);
+            const avatar = newMember.user.displayAvatarURL({ extension: 'png', size: 512 });
+            const embed = new EmbedBuilder()
+              .setColor(0xb91c1c)
+              .setAuthor({ name: 'SAYTARA BOOST • شكراً لدعمك' })
+              .setTitle('🚀 عضو جديد دعم SAYTARA!')
+              .setDescription(description)
+              .setThumbnail(avatar)
+              .setFooter({ text: 'SAYTARA COMMUNITY' })
+              .setTimestamp();
+            await channel.send({ embeds: [embed], allowedMentions: { users: [newMember.id] } });
+          }
+        }
+      }
+
       const addedRoles = newMember.roles.cache.filter(role => !oldMember.roles.cache.has(role.id));
       const removedRoles = oldMember.roles.cache.filter(role => !newMember.roles.cache.has(role.id));
       if (addedRoles.size || removedRoles.size) {
