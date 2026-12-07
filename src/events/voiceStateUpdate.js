@@ -228,14 +228,7 @@ try {
     const welcomeEmbed = new EmbedBuilder()
         .setColor('#8B5CF6')
         .setTitle('🎧 SAYTARA | Temporary Voice')
-        .setDescription(
-            `Welcome to your own voice channel!\n\n**🛡️ Trusted members can enter while the room is locked.**\n\n` +
-            `**👑 Room Owner:** <@${member.id}>\n` +
-            `**🔊 Room Name:** ${tempChannel.name}\n` +
-            `**👥 Members:** ${tempChannel.members.size}\n\n` +
-            `Enjoy your stay!`
-        )
-        .setThumbnail(guild.iconURL({ size: 256 }) || member.user.displayAvatarURL())
+        .setImage(guild.iconURL({ size: 1024 }) || member.user.displayAvatarURL({ size: 1024 }))
         .setFooter({ text: 'SAYTARA Voice System' })
         .setTimestamp();
     
