@@ -39,6 +39,17 @@ export default {
         try {
             const config = await getJoinToCreateConfig(client, guildId);
 
+            // Enforce owner-managed blocks whenever someone enters a temporary room.
+            if (newState.channelId && config.temporaryChannels?.[newState.channelId]) {
+                const tempInfo = config.temporaryChannels[newState.channelId];
+                const blockedIds = Array.isArray(tempInfo.blockedUserIds) ? tempInfo.blockedUserIds : [];
+                if (blockedIds.includes(userId)) {
+                    await newState.disconnect('Blocked by the temporary voice room owner').catch(() => {});
+                    await newState.member.send('⛔ صاحب الروم مانعك من دخول الروم الصوتي ده. مش هتقدر تدخل إلا لما يعملك Unblock.').catch(() => {});
+                    return;
+                }
+            }
+
             if (!config.enabled || config.triggerChannels.length === 0) {
                 return;
             }
@@ -285,9 +296,22 @@ const row3 = new ActionRowBuilder().addComponents(
         .setStyle(ButtonStyle.Success)
 );
 
+const row4 = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+        .setCustomId(`voice_block:${tempChannel.id}`)
+        .setLabel('Block')
+        .setEmoji('⛔')
+        .setStyle(ButtonStyle.Danger),
+    new ButtonBuilder()
+        .setCustomId(`voice_unblock:${tempChannel.id}`)
+        .setLabel('Unblock')
+        .setEmoji('✅')
+        .setStyle(ButtonStyle.Success)
+);
+
 await tempChannel.send({
     embeds: [welcomeEmbed],
-    components: [row1, row2, row3]
+    components: [row1, row2, row3, row4]
 });
 
     logger.info(`Welcome message sent in voice channel ${tempChannel.id}`);
