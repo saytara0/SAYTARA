@@ -61,7 +61,8 @@ function getSession(req) {
 function oauthConfig(req) {
   const clientId = process.env.DISCORD_OAUTH_CLIENT_ID || process.env.CLIENT_ID;
   const clientSecret = process.env.DISCORD_CLIENT_SECRET;
-  const redirectUri = process.env.DASHBOARD_REDIRECT_URI || (req.protocol + '://' + req.get('host') + '/dashboard/oauth/callback');
+  const protocol = req.get('x-forwarded-proto') || req.protocol;
+  const redirectUri = process.env.DASHBOARD_REDIRECT_URI || (protocol + '://' + req.get('host') + '/dashboard/oauth/callback');
   return { clientId, clientSecret, redirectUri };
 }
 
@@ -107,7 +108,7 @@ function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');
 function duration(ms){const s=Math.floor(ms/1000);if(s<60)return s+' ثانية';if(s<3600)return Math.floor(s/60)+' دقيقة';if(s<86400)return Math.floor(s/3600)+' ساعة';return Math.floor(s/86400)+' يوم'}
 function showPage(page){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({home:'الرئيسية',moderation:'الإدارة والعقوبات',roles:'الأعضاء والرتب',logs:'سجلات الإدارة'})[page]||'الرئيسية'}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>showPage(b.dataset.jump));
-async function load(){try{const s=await api('/session');if(!s.authenticated){$('login').classList.remove('hidden');return}
+async function load(){if(new URLSearchParams(location.search).get('setup')==='required')$('loginText').textContent='لازم نكمل إعداد تسجيل دخول Discord بإضافة OAuth Client Secret و Session Secret في Railway Variables.';try{const s=await api('/session');if(!s.authenticated){$('login').classList.remove('hidden');return}
 $('app').classList.remove('hidden');$('userName').textContent=s.user.username;$('avatar').src=s.user.avatar||'';const d=await api('/overview');$('guildName').textContent=d.guild.name;$('memberCount').textContent=d.guild.memberCount.toLocaleString('en-US');$('commandCount').textContent=d.bot.commandCount;$('botStatus').textContent=d.bot.ready?'Online':'Offline';$('uptime').textContent=duration(d.bot.uptime);$('systemInfo').textContent='قاعدة البيانات: '+d.bot.database+' · السيرفر: '+d.guild.name;
 metadata=await api('/metadata');$('roleId').innerHTML=metadata.roles.map(r=>'<option value="'+r.id+'">'+escapeHtml(r.name)+'</option>').join('');const opts='<option value="">بدون تحديد</option>'+metadata.channels.map(c=>'<option value="'+c.id+'"># '+escapeHtml(c.name)+'</option>').join('');const keys=[['audit','السجل العام'],['voice','سجل الصوت'],['warnings','سجل التحذيرات'],['bans','سجل الحظر'],['kicks','سجل الطرد'],['timeouts','سجل التايم'],['roles','سجل الرتب']];$('logFields').innerHTML=keys.map(([k,label])=>'<div class="field"><label>'+label+'</label><select data-log="'+k+'">'+opts+'</select></div>').join('');keys.forEach(([k])=>{const el=document.querySelector('[data-log="'+k+'"]');el.value=d.settings.logging?.channels?.[k]||''});}catch(e){$('login').classList.remove('hidden');$('loginText').textContent=e.message}}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -240,6 +241,7 @@ export function mountDashboard(app, client) {
       if (!actor.permissions.has(PermissionFlagsBits.ManageRoles)) return res.status(403).json({ error: 'تحتاج صلاحية Manage Roles' });
       if (!role || role.managed || !role.editable) return res.status(400).json({ error: 'البوت لا يستطيع تعديل هذه الرتبة' });
       if (actor.id !== guild.ownerId && actor.roles.highest.position <= role.position) return res.status(403).json({ error: 'رتبتك أقل من أو تساوي الرتبة المطلوبة' });
+      if (actor.id !== guild.ownerId && actor.roles.highest.position <= member.roles.highest.position) return res.status(403).json({ error: 'لا يمكنك تعديل رتب عضو رتبته أعلى منك أو مساوية لك' });
       if (action === 'add') await member.roles.add(role, 'SAYTARA CONTROL by ' + req.dashboardUser.id);
       else if (action === 'remove') await member.roles.remove(role, 'SAYTARA CONTROL by ' + req.dashboardUser.id);
       else return res.status(400).json({ error: 'إجراء غير صالح' });
@@ -265,7 +267,12 @@ export function mountDashboard(app, client) {
       res.json({ ok: true });
     } catch (error) { res.status(400).json({ error: error.message || 'فشل حفظ الإعدادات' }); }
   });
-  app.post('/dashboard/logout', (req, res) => { clearCookie(res, COOKIE); res.json({ ok: true }); });
+  app.post('/dashboard/logout', (req, res) => {
+    const origin = req.get('origin');
+    if (origin && origin !== req.protocol + '://' + req.get('host')) return res.status(403).json({ error: 'Invalid request origin' });
+    clearCookie(res, COOKIE);
+    res.json({ ok: true });
+  });
 }
 
 function awaitExpressJson() {
