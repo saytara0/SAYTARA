@@ -21,7 +21,7 @@ function active(guildId){return games.get(key(guildId));}
 function clear(game){if(game?.timer)clearTimeout(game.timer);if(game?.countdownInterval)clearInterval(game.countdownInterval);}
 export function getSaytaraGamesStatus(guildId){
  const g=active(guildId);
- return {editBattle:g?.type==='editbattle'?{active:true,phase:g.phase,channelId:g.channelId,theme:g.theme,submissions:g.submissions?.size||0,votes:g.votes?.size||0}: {active:false},
+ return {editBattle:g?.type==='editbattle'?{active:true,phase:g.phase,channelId:g.channelId,theme:g.theme,players:g.players?.size||0,submissions:g.submissions?.size||0,votes:g.votes?.size||0}: {active:false},
  mindGames:g?.type==='mindgames'?{active:true,channelId:g.channelId,question:g.question?.q}: {active:false},
  leaderboard:scoreBoard(guildId).map(([userId,points])=>({userId,points}))};
 }
