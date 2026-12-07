@@ -121,6 +121,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}.shell{
 <button data-page="messages"><i>✉</i> إرسال رسالة</button>
 <button data-page="botsettings"><i>⚙</i> إعدادات البوت</button>
 <button data-page="shortcuts"><i>⌨</i> الاختصارات والأوامر</button>
+<button data-page="commands"><i>☷</i> كل أوامر البوت</button>
+<button data-page="serverconfig"><i>⚙</i> إعدادات السيرفر
 </nav><div class="sidefoot">SAYTARA CONTROL · لوحة خاصة وآمنة</div></aside>
 <main class="main"><header class="top"><div><div class="eyebrow">CONTROL CENTER / SAYTARA</div><h1 id="pageTitle">الرئيسية</h1><div class="sub" id="guildName">جاري تحميل بيانات السيرفر...</div></div><div class="user"><img id="avatar" class="avatar" alt=""><div><strong id="userName">Admin</strong><div class="sub">مدير لوحة التحكم</div></div><button id="logout" class="btn secondary">خروج</button></div></header>
 <section id="home" class="section active"><div class="grid">
@@ -130,6 +132,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}.shell{
 <div class="stat"><span class="ico">◷</span><small>مدة التشغيل</small><strong id="uptime">—</strong></div>
 </div><div class="two"><div class="card"><h2>حالة النظام</h2><p>معلومات مباشرة من خدمة البوت على Railway</p><div id="systemInfo" class="muted">تحميل...</div></div><div class="card"><h2>اختصارات سريعة</h2><p>أهم أدوات الإدارة في مكان واحد</p><div class="row"><button class="btn" data-jump="moderation">إجراء إداري</button><button class="btn secondary" data-jump="logs">إعدادات السجلات</button></div></div></div></section>
 <section id="members" class="section"><div class="card"><div class="row" style="justify-content:space-between"><div><h2>أعضاء السيرفر</h2><p>عرض الأعضاء وإدارة العضويات والرتب من لوحة واحدة.</p></div><button class="btn secondary" id="refreshMembers">تحديث القائمة</button></div><div class="field"><label>بحث بالاسم أو اسم المستخدم أو ID</label><input id="memberSearch" placeholder="اكتب اسم العضو أو Discord ID..."></div><div class="muted" id="memberCountLabel">جاري تحميل الأعضاء...</div><div style="overflow:auto;margin-top:12px"><table class="table"><thead><tr><th>العضو</th><th>الرتب</th><th>تاريخ الانضمام</th><th>إجراءات</th></tr></thead><tbody id="membersTable"><tr><td colspan="4">جاري التحميل...</td></tr></tbody></table></div><div class="row" style="justify-content:flex-end;margin-top:14px"><span class="muted" id="memberPageLabel">صفحة 1</span><button class="btn secondary" id="nextMembers">تحميل المزيد</button></div><div class="notice">الإجراءات الإدارية تظل خاضعة لصلاحياتك ورتبتك ورتبة البوت داخل Discord.</div></div></section>
+<section id="commands" class="section"><div class="card"><h2>دليل أوامر SAYTARA بالكامل</h2><p>قائمة مباشرة بكل أوامر Slash المحمّلة في البوت، مع التصنيف والوصف والخيارات المطلوبة. الأوامر الحساسة تظل محكومة بصلاحيات Discord.</p><div class="two"><div class="field"><label>بحث عن أمر</label><input id="commandSearch" placeholder="اسم الأمر أو وصفه..."></div><div class="field"><label>التصنيف</label><select id="commandCategory"><option value="">كل التصنيفات</option></select></div></div><div class="muted" id="commandCatalogCount">تحميل الأوامر...</div><div id="commandCatalog" class="two" style="margin-top:12px"></div></div></section>
+<section id="serverconfig" class="section"><div class="card"><h2>إعدادات السيرفر الأساسية</h2><p>تحكم في الترحيب التلقائي ورتبة العضو الجديد ونظام أعياد الميلاد. التغييرات تُحفظ في إعدادات السيرفر الدائمة.</p><div class="two"><div class="field"><label>قناة الترحيب</label><select id="welcomeChannel"><option value="">بدون قناة</option></select></div><div class="field"><label>رتبة تلقائية للعضو الجديد</label><select id="autoRole"><option value="">بدون رتبة تلقائية</option></select></div><div class="field"><label>قناة أعياد الميلاد</label><select id="birthdayChannel"><option value="">بدون قناة</option></select></div><div class="field"><label>رتبة عيد الميلاد (اختياري)</label><select id="birthdayRole"><option value="">بدون رتبة</option></select></div></div><div class="field"><label>رسالة الترحيب</label><textarea id="welcomeMessage" maxlength="1800" placeholder="Welcome {user} to {server}!"></textarea><span class="muted">المتغيرات المتاحة: {user} و {server}</span></div><button class="btn" id="saveServerSettings">حفظ إعدادات السيرفر</button><span class="muted" id="serverSettingsStatus"></span></div><div class="card"><h2>معلومات وحدود التحكم</h2><p>أي إعداد أو إجراء غير مدعوم من Discord API أو غير موجود في نسخة البوت الحالية لن يظهر كتحكم وهمي. هنضيف لكل نظام واجهته الفعلية بعد ربطه بخدمته.</p><div class="notice">الصلاحيات وترتيب الرتب في Discord تظل هي المرجع النهائي، ولا يمكن للوحة تجاوزها.</div></div></section>
 <section id="botsettings" class="section"><div class="card"><h2>هوية البوت</h2><p>غيّر اسم وصورة حساب البوت نفسه. التغيير يظهر في كل السيرفرات التي يوجد بها البوت، وقد تفرض Discord فترة انتظار بين تغييرات الاسم والصورة.</p><div class="row" style="align-items:center;margin-bottom:16px"><img id="botProfileAvatar" src="" alt="صورة البوت" style="width:76px;height:76px;border-radius:50%;object-fit:cover;background:var(--panel2)"><div><strong id="botProfileCurrentName">SAYTARA</strong><div class="muted">الصورة والاسم الحاليان</div></div></div><div class="field"><label>اسم البوت الجديد</label><input id="botProfileName" maxlength="32" placeholder="اكتب اسم البوت الجديد"></div><div class="field"><label>الصورة الجديدة</label><input id="botProfileImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><span class="muted">PNG أو JPG أو WEBP أو GIF · بحد أقصى 3MB</span></div><button class="btn" id="saveBotProfile">حفظ بيانات البوت</button><div class="notice">ملاحظة: هذا يغيّر اسم وصورة مستخدم البوت على Discord، وليس اسم البوت داخل هذه اللوحة فقط.</div></div></section>
 <section id="shortcuts" class="section">
  <div class="card"><h2>اختصارات البوت الموجودة</h2><p>دي الاختصارات الحالية ومعنى كل واحد والأمر اللي بينفذه. تقدر تغيّر الأمر المرتبط بأي اختصار وتحفظه للسيرفر ده فقط.</p><div id="shortcutBuiltin" class="muted">تحميل الاختصارات...</div></div>
@@ -183,7 +187,7 @@ const $=id=>document.getElementById(id);let metadata=null;
 async function api(path,options={}){const res=await fetch('/dashboard/api'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json',...(options.headers||{})},...options});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'حدث خطأ في الطلب');return data}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),3500)}
 function duration(ms){const s=Math.floor(ms/1000);if(s<60)return s+' ثانية';if(s<3600)return Math.floor(s/60)+' دقيقة';if(s<86400)return Math.floor(s/3600)+' ساعة';return Math.floor(s/86400)+' يوم'}
-function showPage(page){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({home:'الرئيسية',members:'الأعضاء',moderation:'الإدارة والعقوبات',roles:'الأعضاء والرتب',logs:'سجلات الإدارة',levels:'نظام اليفل',games:'الألعاب',voice:'الرومات الصوتية',messages:'إرسال رسالة',botsettings:'إعدادات البوت',shortcuts:'الاختصارات والأوامر'})[page]||'الرئيسية';if(page==='members'&&!membersLoaded)loadMembers(true);if(page==='roles')loadRoles().catch(e=>toast(e.message));if(page==='games')loadGames().catch(e=>toast(e.message));if(page==='botsettings')loadBotProfile().catch(e=>toast(e.message));if(page==='shortcuts')loadShortcuts().catch(e=>toast(e.message))}
+function showPage(page){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({home:'الرئيسية',members:'الأعضاء',moderation:'الإدارة والعقوبات',roles:'الأعضاء والرتب',logs:'سجلات الإدارة',levels:'نظام اليفل',games:'الألعاب',voice:'الرومات الصوتية',messages:'إرسال رسالة',botsettings:'إعدادات البوت',shortcuts:'الاختصارات والأوامر',commands:'كل أوامر البوت',serverconfig:'إعدادات السيرفر'})[page]||'الرئيسية';if(page==='members'&&!membersLoaded)loadMembers(true);if(page==='roles')loadRoles().catch(e=>toast(e.message));if(page==='games')loadGames().catch(e=>toast(e.message));if(page==='botsettings')loadBotProfile().catch(e=>toast(e.message));if(page==='shortcuts')loadShortcuts().catch(e=>toast(e.message));if(page==='commands')loadCommandCatalog().catch(e=>toast(e.message));if(page==='serverconfig')loadServerSettings().catch(e=>toast(e.message))}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>showPage(b.dataset.jump));
 async function load(){if(new URLSearchParams(location.search).get('setup')==='required')$('loginText').textContent='لازم نكمل إعداد تسجيل دخول Discord بإضافة OAuth Client Secret و Session Secret في Railway Variables.';try{const s=await api('/session');if(!s.authenticated){$('login').classList.remove('hidden');return}
 $('login').classList.add('hidden');$('app').classList.remove('hidden');$('userName').textContent=s.user.username;$('avatar').src=s.user.avatar||'';const d=await api('/overview');$('guildName').textContent=d.guild.name;$('memberCount').textContent=d.guild.memberCount.toLocaleString('en-US');$('commandCount').textContent=d.bot.commandCount;$('botStatus').textContent=d.bot.ready?'Online':'Offline';$('uptime').textContent=duration(d.bot.uptime);$('systemInfo').textContent='قاعدة البيانات: '+d.bot.database+' · السيرفر: '+d.guild.name;
@@ -258,8 +262,13 @@ async function loadVoice(){const d=await api('/voice');$('voiceStatus').textCont
 $('joinVoice').onclick=async()=>{const channelId=$('voiceChannel').value;if(!channelId)return toast('اختار روم صوتي');try{await api('/voice',{method:'POST',body:JSON.stringify({action:'join',channelId,stay:true})});await loadVoice();toast('تم إدخال البوت للروم وتفعيل 24/7')}catch(e){toast(e.message)}};
 $('leaveVoice').onclick=async()=>{try{await api('/voice',{method:'POST',body:JSON.stringify({action:'leave'})});await loadVoice();toast('تم إخراج البوت من الروم')}catch(e){toast(e.message)}};
 $('refreshVoice').onclick=()=>loadVoice().catch(e=>toast(e.message));
+async function loadCommandCatalog(){const d=await api('/commands');const categories=[...new Set(d.commands.map(c=>c.category||'Other'))].sort();$('commandCategory').innerHTML='<option value="">كل التصنيفات</option>'+categories.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(c)+'</option>').join('');window.saytaraCommands=d.commands;renderCommandCatalog()}
+function renderCommandCatalog(){const term=$('commandSearch').value.trim().toLowerCase(),cat=$('commandCategory').value;const items=(window.saytaraCommands||[]).filter(c=>(!cat||(c.category||'Other')===cat)&&[c.name,c.description,c.category].join(' ').toLowerCase().includes(term));$('commandCatalogCount').textContent='عدد الأوامر: '+items.length+' / '+(window.saytaraCommands||[]).length;$('commandCatalog').innerHTML=items.map(c=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between"><strong>/'+escapeHtml(c.name)+'</strong><span class="muted">'+escapeHtml(c.category||'Other')+'</span></div><p style="margin:8px 0">'+escapeHtml(c.description||'بدون وصف')+'</p>'+(c.options?.length?'<div class="muted">الخيارات: '+c.options.map(o=>escapeHtml(o.name)+(o.required?' *':'')).join('، ')+'</div>':'<div class="muted">لا يحتاج خيارات إضافية</div>')+'</div>').join('')||'<div class="notice">لا توجد أوامر مطابقة.</div>'}
+$('commandSearch').oninput=renderCommandCatalog;$('commandCategory').onchange=renderCommandCatalog;
+async function loadServerSettings(){const d=await api('/server-settings');const channels=metadata.channels.filter(c=>c.type===0||c.type===5);const channelOpts='<option value="">بدون تحديد</option>'+channels.map(c=>'<option value="'+c.id+'"># '+escapeHtml(c.name)+'</option>').join('');const roleOpts='<option value="">بدون رتبة</option>'+metadata.roles.map(r=>'<option value="'+r.id+'">'+escapeHtml(r.name)+'</option>').join('');['welcomeChannel','birthdayChannel'].forEach(id=>$(id).innerHTML=channelOpts);['autoRole','birthdayRole'].forEach(id=>$(id).innerHTML=roleOpts);$('welcomeChannel').value=d.config.welcomeChannel||'';$('autoRole').value=d.config.autoRole||'';$('birthdayChannel').value=d.config.birthdayChannelId||'';$('birthdayRole').value=d.config.birthdayRoleId||'';$('welcomeMessage').value=d.config.welcomeMessage||'Welcome {user} to {server}!'}
+$('saveServerSettings').onclick=async()=>{const body={welcomeChannel:$('welcomeChannel').value||null,autoRole:$('autoRole').value||null,birthdayChannelId:$('birthdayChannel').value||null,birthdayRoleId:$('birthdayRole').value||null,welcomeMessage:$('welcomeMessage').value.trim()};try{await api('/server-settings',{method:'POST',body:JSON.stringify(body)});$('serverSettingsStatus').textContent='تم الحفظ';toast('تم حفظ إعدادات السيرفر')}catch(e){toast(e.message)}};
 const oldLoad=load;
-load=async function(){await oldLoad();if(!$('app').classList.contains('hidden')){try{await loadFeatureMetadata();$('messageChannel').innerHTML=metadata.channels.filter(x=>x.type===0||x.type===5).map(x=>'<option value="'+x.id+'"># '+escapeHtml(x.name)+'</option>').join('');$('mafiaChannel').innerHTML=metadata.channels.filter(x=>x.type===0||x.type===5).map(x=>'<option value="'+x.id+'"># '+escapeHtml(x.name)+'</option>').join('');await Promise.all([loadLevels(),loadCounting(),loadVoice(),loadRoles(),loadGames()])}catch(e){toast(e.message)}}};
+load=async function(){await oldLoad();if(!$('app').classList.contains('hidden')){try{await loadFeatureMetadata();$('messageChannel').innerHTML=metadata.channels.filter(x=>x.type===0||x.type===5).map(x=>'<option value="'+x.id+'"># '+escapeHtml(x.name)+'</option>').join('');$('mafiaChannel').innerHTML=metadata.channels.filter(x=>x.type===0||x.type===5).map(x=>'<option value="'+x.id+'"># '+escapeHtml(x.name)+'</option>').join('');await Promise.all([loadLevels(),loadCounting(),loadVoice(),loadRoles(),loadGames(),loadServerSettings()])}catch(e){toast(e.message)}}};
 
 load();
 </script></body></html>`;
@@ -717,6 +726,54 @@ export function mountDashboard(app, client) {
       await updateGuildConfig(client, guildId, { logging: { ...(current.logging || {}), channels: { ...(current.logging?.channels || {}), ...clean }, enabled: true } });
       res.json({ ok: true });
     } catch (error) { res.status(400).json({ error: error.message || 'فشل حفظ الإعدادات' }); }
+  });
+  app.get('/dashboard/api/commands', async (req, res) => {
+    try {
+      const commands = [...(client.commands?.values?.() || [])].map(command => {
+        const data = command.data?.toJSON?.() || {};
+        return {
+          name: data.name || command.name || 'unknown',
+          description: data.description || '',
+          category: command.category || 'Other',
+          options: (data.options || []).map(option => ({ name: option.name, required: Boolean(option.required), type: option.type }))
+        };
+      }).sort((a,b) => (a.category || '').localeCompare(b.category || '') || a.name.localeCompare(b.name));
+      res.json({ commands });
+    } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل قائمة الأوامر' }); }
+  });
+  app.get('/dashboard/api/server-settings', async (req, res) => {
+    try {
+      const config = await getGuildConfig(client, guildId);
+      res.json({ config: {
+        welcomeChannel: config.welcomeChannel || null,
+        autoRole: config.autoRole || null,
+        birthdayChannelId: config.birthdayChannelId || null,
+        birthdayRoleId: config.birthdayRoleId || null,
+        welcomeMessage: config.welcomeMessage || 'Welcome {user} to {server}!'
+      }});
+    } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل إعدادات السيرفر' }); }
+  });
+  app.post('/dashboard/api/server-settings', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const actor = await guild.members.fetch(req.dashboardUser.id);
+      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });
+      const body = req.body || {};
+      const clean = {};
+      for (const [key, field] of [['welcomeChannel','channel'],['birthdayChannelId','channel'],['autoRole','role'],['birthdayRoleId','role']]) {
+        const id = body[key];
+        if (!id) { clean[key] = null; continue; }
+        const item = field === 'channel'
+          ? await guild.channels.fetch(String(id)).catch(() => null)
+          : await guild.roles.fetch(String(id)).catch(() => null);
+        if (!item || (field === 'channel' && (!item.isTextBased() || item.guildId !== guildId)) || (field === 'role' && (item.managed || !item.editable))) return res.status(400).json({ error: 'اختيار غير صالح في إعداد ' + key });
+        if (field === 'role' && actor.id !== guild.ownerId && actor.roles.highest.position <= item.position) return res.status(403).json({ error: 'رتبتك لا تسمح بتعيين هذه الرتبة' });
+        clean[key] = item.id;
+      }
+      clean.welcomeMessage = String(body.welcomeMessage || '').trim().slice(0,1800) || 'Welcome {user} to {server}!';
+      await updateGuildConfig(client, guildId, clean);
+      res.json({ ok: true });
+    } catch (error) { res.status(400).json({ error: error.message || 'تعذر حفظ إعدادات السيرفر' }); }
   });
   app.post('/dashboard/logout', (req, res) => {
     const origin = req.get('origin');
