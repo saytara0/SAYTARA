@@ -22,6 +22,17 @@ import {
   recordCorrectCount,
 } from '../services/countingGameService.js';
 
+const RANK_COMMAND_CHANNEL_ID = '1579444027957317673';
+
+async function enforceRankCommandChannel(message) {
+  if (message.channel.id === RANK_COMMAND_CHANNEL_ID) return true;
+
+  await message.channel.send(
+    `❌ أوامر الرانك والليفل متاحة في روم الأوامر فقط: <#${RANK_COMMAND_CHANNEL_ID}>`
+  ).catch(() => {});
+  return false;
+}
+
 const MESSAGE_XP_RATE_LIMIT_ATTEMPTS = 12;
 const MESSAGE_XP_RATE_LIMIT_WINDOW_MS = 10000;
 
@@ -71,6 +82,7 @@ async function handleQuickShortcuts(message, client) {
   }
 
   if (shortcut === 'rank') {
+    if (!(await enforceRankCommandChannel(message))) return true;
     const config = await getLevelingConfig(client, message.guild.id);
     if (!config?.enabled) {
       await message.channel.send('❌ نظام الليفل مش متفعل في السيرفر.');
@@ -119,6 +131,11 @@ async function handlePrefixCommand(message, client) {
     const resolvedCommandName = resolveCommandAlias(commandName);
     logger.info(`Resolved command name: ${resolvedCommandName}`);
     const command = client.commands.get(resolvedCommandName);
+
+    // Keep rank/leaderboard commands inside the dedicated #cmd channel.
+    if (['rank', 'leaderboard'].includes(resolvedCommandName.toLowerCase())) {
+      if (!(await enforceRankCommandChannel(message))) return;
+    }
 
     if (!command) {
       logger.warn(`Command not found: ${resolvedCommandName}`);
