@@ -3,6 +3,7 @@ import { successEmbed } from '../utils/embeds.js';
 import { WarningService } from '../services/moderation/warningService.js';
 import { InteractionHelper } from '../utils/interactionHelper.js';
 import { logger } from '../utils/logger.js';
+import { logModerationAction } from '../utils/moderation.js';
 
 import { replyUserError, ErrorTypes } from '../utils/errorHandler.js';
 const warningDeleteSpecificHandler = {
@@ -104,6 +105,17 @@ async function warningDeleteModalHandler(interaction, client) {
     await WarningService.removeWarning(guildId, targetUserId, warningToDelete.id);
 
     const targetUser = await client.users.fetch(targetUserId).catch(() => null);
+    await logModerationAction({
+      client,
+      guild: interaction.guild,
+      event: {
+        action: 'Warning Removed',
+        target: `${targetUser?.tag || targetUserId} (${targetUserId})`,
+        executor: `${interaction.user.tag} (${interaction.user.id})`,
+        reason: `Warning #${warningNumber} removed. Original warning reason: ${warningToDelete.reason || 'No reason provided'}`,
+        metadata: { userId: targetUserId, moderatorId: interaction.user.id, warningId: warningToDelete.id, warningNumber }
+      }
+    });
     const targetName = targetUser ? targetUser.username : 'the user';
 
     logger.info(`[MODERATION] Warning deleted for ${targetUserId} in ${guildId} by ${interaction.user.id}`, {
@@ -141,6 +153,19 @@ async function warningClearConfirmModalHandler(interaction, client) {
     const { count } = await WarningService.clearWarnings(guildId, targetUserId);
 
     const targetUser = await client.users.fetch(targetUserId).catch(() => null);
+    if (count > 0) {
+      await logModerationAction({
+        client,
+        guild: interaction.guild,
+        event: {
+          action: 'Warnings Cleared',
+          target: `${targetUser?.tag || targetUserId} (${targetUserId})`,
+          executor: `${interaction.user.tag} (${interaction.user.id})`,
+          reason: `All ${count} warning(s) cleared by moderator`,
+          metadata: { userId: targetUserId, moderatorId: interaction.user.id, removedWarnings: count }
+        }
+      });
+    }
     const targetName = targetUser ? targetUser.username : 'the user';
 
     logger.info(`[MODERATION] All warnings cleared for ${targetUserId} in ${guildId} by ${interaction.user.id}`);
