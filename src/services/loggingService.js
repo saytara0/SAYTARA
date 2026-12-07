@@ -180,7 +180,7 @@ function getDefaultDestinationForEvent(eventType) {
   if (eventType === 'moderation.warn') return 'warnings';
   if (eventType === 'moderation.ban' || eventType === 'moderation.unban') return 'bans';
   if (eventType === 'moderation.timeout' || eventType === 'moderation.untimeout') return 'timeouts';
-  return 'audit';
+  return CATEGORY_DESTINATION[eventType.split('.')[0]] || 'audit';
 }
 
 export function isEventEnabled(config, eventType) {
