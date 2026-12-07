@@ -15,7 +15,7 @@ function getTargetIdFromReply(message) {
 
 export async function handleQuickModerationCommands(message, client) {
   const content = message.content.trim();
-  const match = content.match(/^!?([^\s]+)(?:\s+([\s\S]*))?$/u);
+  const match = content.match(/^(?:(<@!?\\d+>)\\s*)?(!?(?:اتكلم|زغلل|برا))(?:\\s+([\\s\\S]*))?$/u);
   if (!match) return false;
 
   const command = COMMANDS.get(match[2].replace(/^!/, '').toLowerCase());
