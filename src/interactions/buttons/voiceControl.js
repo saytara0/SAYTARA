@@ -2,9 +2,8 @@
 import { PermissionFlagsBits, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } from 'discord.js';
 import { getTemporaryChannelInfo } from '../../../utils/database.js';
 
-export default {
-    name: 'voice_lock',
-    async execute(interaction, client, args) {
+async function execute(interaction, client, args) {
+    
         const [channelId] = args;
         const channel = interaction.guild.channels.cache.get(channelId);
 
@@ -124,5 +123,14 @@ export default {
             }
         }
     }
-};
+export default [
+    'voice_lock',
+    'voice_hide',
+    'voice_rename',
+    'voice_limit',
+    'voice_kick'
+].map(name => ({
+    name,
+    execute
+}));
 
