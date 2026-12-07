@@ -37,7 +37,7 @@ async function execute(interaction, client, args) {
             : [];
         await saveJoinToCreateConfig(client, interaction.guild.id, config);
         await channel.permissionOverwrites.edit(interaction.user.id, {
-            ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: true
+            ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: false
         });
         await channel.permissionOverwrites.edit(info.ownerId, {
             ViewChannel: null, Connect: null, Speak: null, PrioritySpeaker: null, MoveMembers: false
@@ -89,7 +89,6 @@ async function execute(interaction, client, args) {
         const modalTypes = {
             voice_rename: { title: 'Rename Voice Room', label: 'New room name', placeholder: 'Enter the new room name', customId: 'voice_modal_rename', maxLength: 100 },
             voice_limit: { title: 'Set Voice Limit', label: 'Member limit (0-99)', placeholder: 'Enter a number from 0 to 99', customId: 'voice_modal_limit', maxLength: 2 },
-            voice_kick: { title: 'Kick Member', label: 'Member ID or mention', placeholder: 'Enter member ID or mention', customId: 'voice_modal_kick', maxLength: 25 },
 
         };
 
@@ -119,6 +118,6 @@ async function execute(interaction, client, args) {
 }
 
 export default [
-    'voice_lock', 'voice_hide', 'voice_rename', 'voice_limit', 'voice_kick',
+    'voice_lock', 'voice_hide', 'voice_rename', 'voice_limit',
     'voice_transfer', 'voice_trust', 'voice_untrust', 'voice_take_ownership'
 ].map(name => ({ name, execute }));
