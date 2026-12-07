@@ -1134,7 +1134,8 @@ export async function registerTemporaryChannel(client, guildId, channelId, owner
         config.temporaryChannels[channelId] = {
             ownerId,
             triggerChannelId,
-            createdAt: Date.now()
+            createdAt: Date.now(),
+            trustedUserIds: []
         };
         
         return await saveJoinToCreateConfig(client, guildId, config);
