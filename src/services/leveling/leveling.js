@@ -67,8 +67,8 @@ export async function getLeaderboard(client, guildId, limit = 10) {
       );
     }
 
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-      limit = Math.min(Math.max(limit, 1), 100);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 1000) {
+      limit = Math.min(Math.max(Number(limit) || 1, 1), 1000);
     }
 
     const guild = client.guilds.cache.get(guildId);
