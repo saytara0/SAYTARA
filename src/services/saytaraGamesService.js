@@ -85,7 +85,7 @@ export async function submitEdit(message,url){
  const g=active(message.guild.id);
  if(!g||g.type!=='editbattle'||g.phase!=='submissions')return false;
  const attachment=[...message.attachments.values()].find(a=>a.contentType?.startsWith('video/')||/\.(mp4|mov|webm|m4v)$/i.test(a.name||''));
- const submissionUrl=(url||'').trim()||attachment?.url||( /^https?:\\/\\//i.test(message.content.trim()) ? message.content.trim() : '');
+ const submissionUrl=(url||'').trim()||attachment?.url||( /^https?:\/\//i.test(message.content.trim()) ? message.content.trim() : '');
  if(!/^https?:\/\//i.test(submissionUrl)||submissionUrl.length>5000){
   if(g.awaitingSubmissions?.has(message.author.id)) await message.reply('📩 ابعت فيديو مرفق أو رابط يبدأ بـ http:// أو https://.');
   return Boolean(g.awaitingSubmissions?.has(message.author.id));
