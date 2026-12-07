@@ -10,6 +10,8 @@ const ACTION_TO_EVENT_TYPE = {
   'Member Kicked': EVENT_TYPES.MODERATION_KICK,
   'Member Timed Out': EVENT_TYPES.MODERATION_TIMEOUT,
   'Member Untimeouted': EVENT_TYPES.MODERATION_UNTIMEOUT,
+  'Warning Removed': EVENT_TYPES.MODERATION_WARN,
+  'Warnings Cleared': EVENT_TYPES.MODERATION_WARN,
   'Member Unbanned': EVENT_TYPES.MODERATION_UNBAN,
   'User Warned': EVENT_TYPES.MODERATION_WARN,
   'Warnings Viewed': EVENT_TYPES.MODERATION_WARN,
@@ -24,11 +26,16 @@ const ACTION_TO_EVENT_TYPE = {
   'Case Updated': EVENT_TYPES.MODERATION_CONFIG,
 };
 
-function buildModerationLogData(event) {
+async function buildModerationLogData(client, event) {
   const targetIdMatch = event.target?.match(/\((\d+)\)/);
   const targetId = targetIdMatch?.[1];
   const executorIdMatch = event.executor?.match(/\((\d+)\)/);
   const executorTag = event.executor?.split(' (')[0] || 'Moderator';
+
+  const [targetUser, executorUser] = await Promise.all([
+    targetId ? client.users.fetch(targetId).catch(() => null) : Promise.resolve(null),
+    executorIdMatch?.[1] ? client.users.fetch(executorIdMatch[1]).catch(() => null) : Promise.resolve(null),
+  ]);
 
   const lines = [];
   if (event.target) lines.push(formatLogLine('Target', event.target));
@@ -59,10 +66,12 @@ function buildModerationLogData(event) {
     lines,
     meta,
     userId: event.metadata?.userId || targetId || undefined,
-    thumbnail: targetId ? `https://cdn.discordapp.com/embed/avatars/${Number(targetId) % 5}.png` : undefined,
-    footer: executorIdMatch
-      ? { text: executorTag, iconURL: undefined }
-      : undefined,
+    thumbnail: targetUser?.displayAvatarURL({ extension: 'png', size: 256 }) || undefined,
+    author: executorUser ? {
+      name: `Action by ${executorUser.tag}`,
+      iconURL: executorUser.displayAvatarURL({ extension: 'png', size: 128 }),
+    } : (event.executor ? { name: `Action by ${executorTag}` } : null),
+    footer: executorIdMatch ? { text: `Moderator: ${executorTag}`, iconURL: executorUser?.displayAvatarURL({ extension: 'png', size: 64 }) || undefined } : undefined,
   };
 }
 
@@ -77,7 +86,7 @@ export async function logEvent({ client, guild, guildId, event }) {
     }
 
     const eventType = ACTION_TO_EVENT_TYPE[event.action] || EVENT_TYPES.MODERATION_CONFIG;
-    const data = buildModerationLogData(event);
+    const data = await buildModerationLogData(client, event);
 
     await logAuditEvent({
       client,
