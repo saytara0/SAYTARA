@@ -299,7 +299,7 @@ async function handleSaytaraGamesCommand(message, client) {
   const config = await getGuildConfig(client, message.guild.id);
   const prefix = config?.prefix || getCommandPrefix();
   const content = message.content.trim();
-  if (content.startsWith(prefix + 'تسليم ')) return submitEdit(message, content.slice((prefix + 'تسليم ').length).trim());
+  if (content.startsWith(prefix + 'تسليم ')) { const accepted=await submitEdit(message, content.slice((prefix + 'تسليم ').length).trim()); if(!accepted) await message.reply('لا يوجد تحدي إيديت مفتوح للتسليم حالياً.'); return true; }
   if ([prefix+'editbattle',prefix+'تحدي_ايديت',prefix+'تحدي'].includes(content)) {
     const result = await startEditBattle(message.channel, message.author);
     if (!result.ok) await message.reply('❌ '+result.error);
