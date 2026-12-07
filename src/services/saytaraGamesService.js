@@ -23,7 +23,7 @@ export async function saveCustomGameContent(client,guildId,content){
  const emojiQuestions=Array.isArray(content?.emojiQuestions)?content.emojiQuestions.slice(0,300):[];
  const imageQuestions=Array.isArray(content?.imageQuestions)?content.imageQuestions.slice(0,150):[];
  const cleanEmoji=emojiQuestions.map((q,i)=>({id:String(q.id||('emoji-'+Date.now()+'-'+i)).slice(0,80),film:String(q.film||'').trim().slice(0,100),emojis:String(q.emojis||'').trim().slice(0,200)})).filter(q=>q.film&&q.emojis);
- const cleanImages=imageQuestions.map((q,i)=>({id:String(q.id||('image-'+Date.now()+'-'+i)).slice(0,80),title:String(q.title||'').trim().slice(0,100),imageUrl:String(q.imageUrl||'').trim().slice(0,2000),assetMessageId:String(q.assetMessageId||'').slice(0,30)})).filter(q=>q.title&&/^https:\\/\\//i.test(q.imageUrl));
+ const cleanImages=imageQuestions.map((q,i)=>({id:String(q.id||('image-'+Date.now()+'-'+i)).slice(0,80),title:String(q.title||'').trim().slice(0,100),imageUrl:String(q.imageUrl||'').trim().slice(0,2000),assetMessageId:String(q.assetMessageId||'').slice(0,30)})).filter(q=>q.title&&/^https:\/\//i.test(q.imageUrl));
  const saved={emojiQuestions:cleanEmoji,imageQuestions:cleanImages};
  await client.db.set(customGamesKey(guildId),saved);
  return saved;
