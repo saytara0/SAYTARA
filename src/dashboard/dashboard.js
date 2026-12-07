@@ -5,7 +5,7 @@ import { getGuildConfig, updateGuildConfig } from '../services/config/guildConfi
 import { getLevelingConfig, saveLevelingConfig, getLeaderboard, setUserLevel, addLevels, removeLevels } from '../services/leveling/leveling.js';
 import { getCountingGameConfig, activateCountingGame, disableCountingGame, resetCountingGame, getCountingSystemChoices } from '../services/countingGameService.js';
 import { getGuildMusicData } from '../services/music/playerStore.js';
-import { getMafiaGameStatus, cancelMafiaGame } from '../services/mafiaGameService.js';
+import { getMafiaGameStatus, cancelMafiaGame, startMafiaLobby } from '../services/mafiaGameService.js';
 
 const COOKIE = 'saytara_dashboard';
 const STATE_COOKIE = 'saytara_oauth_state';
@@ -343,7 +343,7 @@ export function mountDashboard(app, client) {
         roles:m.roles.cache.filter(r=>r.id!==guild.id).map(r=>({id:r.id,name:r.name}))
       }));
       const lastId = members.at(-1)?.id || after || null;
-      res.json({members, nextAfter:lastId, hasMore:members.length===limit});
+      res.json({members, nextAfter:lastId, hasMore:!search && members.length===limit});
     } catch (error) { res.status(500).json({error:error.message || 'تعذر تحميل الأعضاء'}); }
   });
   app.get('/dashboard/api/roles', async (req, res) => {
@@ -494,6 +494,21 @@ export function mountDashboard(app, client) {
         }).sort((a,b) => a.name.localeCompare(b.name));
       res.json({ commands, mafia: getMafiaGameStatus(guildId) });
     } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل الألعاب' }); }
+  });
+  app.post('/dashboard/api/games/mafia/start', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const actor = await guild.members.fetch(req.dashboardUser.id);
+      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });
+      const channel = await guild.channels.fetch(String(req.body?.channelId || '')).catch(() => null);
+      if (!channel?.isTextBased() || !channel.guild || channel.guild.id !== guildId || typeof channel.send !== 'function') return res.status(400).json({ error: 'اختار قناة نصية صحيحة' });
+      const perms = channel.permissionsFor(guild.members.me);
+      if (!perms?.has(PermissionFlagsBits.ViewChannel) || !perms?.has(PermissionFlagsBits.SendMessages) || !perms?.has(PermissionFlagsBits.EmbedLinks)) return res.status(403).json({ error: 'البوت يحتاج صلاحيات مشاهدة القناة وإرسال الرسائل والروابط المضمنة' });
+      const syntheticMessage = { guild, channel, author: actor.user, member: actor, reply: payload => channel.send(payload) };
+      const started = await startMafiaLobby(syntheticMessage);
+      if (!started) return res.status(400).json({ error: 'تعذر بدء لعبة المافيا' });
+      res.json({ ok: true });
+    } catch (error) { res.status(400).json({ error: error.message || 'تعذر بدء لعبة المافيا' }); }
   });
   app.post('/dashboard/api/games/mafia/cancel', async (req, res) => {
     try {
