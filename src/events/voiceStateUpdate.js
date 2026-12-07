@@ -12,6 +12,7 @@ import {
     getTemporaryChannelInfo,
     registerTemporaryChannel,
     unregisterTemporaryChannel,
+    saveJoinToCreateConfig,
     formatChannelName
 } from '../utils/database.js';
 import { sanitizeInput } from '../utils/validation.js';
@@ -173,9 +174,10 @@ if (now - lastCreation < VOICE_CREATE_COOLDOWN_MS) {
 
                 const channelOptions = config.channelOptions?.[triggerChannel.id] || {};
                 const nameTemplate = channelOptions.nameTemplate || config.channelNameTemplate || "{username}'s Room";
+                const ownerProfile = config.ownerProfiles?.[member.id] || {};
                 
-                let userLimit = channelOptions.userLimit ?? config.userLimit ?? 0;
-                const bitrate = clampVoiceBitrate(channelOptions.bitrate ?? config.bitrate ?? DEFAULT_VOICE_BITRATE);
+                let userLimit = ownerProfile.userLimit ?? channelOptions.userLimit ?? config.userLimit ?? 0;
+                const bitrate = clampVoiceBitrate(ownerProfile.bitrate ?? channelOptions.bitrate ?? config.bitrate ?? DEFAULT_VOICE_BITRATE);
 
                 userLimit = Math.max(0, Math.min(99, userLimit || 0));
 
@@ -203,7 +205,8 @@ if (now - lastCreation < VOICE_CREATE_COOLDOWN_MS) {
                     finalName = `${triggerChannel.name} ${existingChannels + 1}`;
                 }
 
-                const channelName = sanitizeVoiceChannelName(finalName);
+                // A returning owner gets the last name they set, not a fresh template name.
+                const channelName = sanitizeVoiceChannelName(ownerProfile.customName || finalName);
 
                 if (!member.voice?.channel || member.voice.channel.id !== triggerChannel.id) {
                     logger.debug(`Member ${member.id} no longer in trigger channel ${triggerChannel.id}, aborting temporary channel creation`);
@@ -220,18 +223,44 @@ userLimit: userLimit === 0 ? undefined : userLimit,
                     permissionOverwrites: [
                         {
                             id: member.id,
-                            allow: ['Connect', 'Speak', 'PrioritySpeaker'],
+                            allow: ['ViewChannel', 'Connect', 'Speak', 'PrioritySpeaker'],
                             deny: ['MoveMembers']
                         },
                         {
                             id: guild.id,
-                            allow: ['Connect', 'Speak'],
-                            deny: ['MoveMembers']
-                        }
+                            allow: ['Connect', 'Speak', ...(ownerProfile.hidden ? [] : ['ViewChannel'])],
+                            deny: ['MoveMembers', ...(ownerProfile.locked || ownerProfile.hidden ? ['Connect'] : []), ...(ownerProfile.hidden ? ['ViewChannel'] : [])]
+                        },
+                        ...(Array.isArray(ownerProfile.trustedUserIds) ? ownerProfile.trustedUserIds : []).filter(id => id !== member.id).map(id => ({
+                            id,
+                            allow: ['ViewChannel', 'Connect', 'Speak'],
+                            deny: []
+                        })),
+                        ...(Array.isArray(ownerProfile.blockedUserIds) ? ownerProfile.blockedUserIds : []).filter(id => id !== member.id).map(id => ({
+                            id,
+                            allow: [],
+                            deny: ['ViewChannel', 'Connect']
+                        }))
                     ]
                 });
 
                 await registerTemporaryChannel(client, guild.id, tempChannel.id, member.id, triggerChannel.id);
+
+                // Keep the active channel metadata in sync with the persistent owner profile.
+                const refreshedConfig = await getJoinToCreateConfig(client, guild.id);
+                refreshedConfig.temporaryChannels[tempChannel.id] = {
+                    ...(refreshedConfig.temporaryChannels[tempChannel.id] || {}),
+                    ownerId: member.id,
+                    triggerChannelId: triggerChannel.id,
+                    customName: channelName,
+                    trustedUserIds: Array.isArray(ownerProfile.trustedUserIds) ? [...ownerProfile.trustedUserIds] : [],
+                    blockedUserIds: Array.isArray(ownerProfile.blockedUserIds) ? [...ownerProfile.blockedUserIds] : [],
+                    locked: Boolean(ownerProfile.locked),
+                    hidden: Boolean(ownerProfile.hidden),
+                    userLimit,
+                    bitrate
+                };
+                await saveJoinToCreateConfig(client, guild.id, refreshedConfig);
 
                 if (member.voice?.channel?.id === triggerChannel.id) {
                     await member.voice.setChannel(tempChannel);
@@ -343,6 +372,38 @@ await tempChannel.send({
 
         async function deleteTemporaryChannel(client, channel, guildId) {
             try {
+                // Snapshot owner settings before the temporary channel record is removed.
+                const config = await getJoinToCreateConfig(client, guildId);
+                const tempInfo = config.temporaryChannels?.[channel.id];
+                if (tempInfo?.ownerId) {
+                    const ownerId = tempInfo.ownerId;
+                    const everyoneOverwrite = channel.permissionOverwrites.cache.get(guildId);
+                    const trustedUserIds = [];
+                    const blockedUserIds = [];
+
+                    for (const overwrite of channel.permissionOverwrites.cache.values()) {
+                        if (overwrite.id === guildId || overwrite.id === ownerId) continue;
+                        if (overwrite.deny.has(PermissionFlagsBits.Connect)) {
+                            blockedUserIds.push(overwrite.id);
+                        } else if (overwrite.allow.has(PermissionFlagsBits.Connect)) {
+                            trustedUserIds.push(overwrite.id);
+                        }
+                    }
+
+                    config.ownerProfiles ||= {};
+                    config.ownerProfiles[ownerId] = {
+                        ...(config.ownerProfiles[ownerId] || {}),
+                        customName: channel.name,
+                        trustedUserIds,
+                        blockedUserIds,
+                        locked: Boolean(everyoneOverwrite?.deny.has(PermissionFlagsBits.Connect)),
+                        hidden: Boolean(everyoneOverwrite?.deny.has(PermissionFlagsBits.ViewChannel)),
+                        userLimit: channel.userLimit || 0,
+                        bitrate: channel.bitrate
+                    };
+                    await saveJoinToCreateConfig(client, guildId, config);
+                }
+
                 await unregisterTemporaryChannel(client, guildId, channel.id);
 
                 await channel.delete('Temporary voice channel - empty');
