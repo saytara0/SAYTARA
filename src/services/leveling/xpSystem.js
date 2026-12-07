@@ -144,7 +144,7 @@ async function sendLevelUpAnnouncement(guild, member, levelData, config) {
       .setFooter({ text: 'SAYTARA • LEVEL UP' })
       .setTimestamp();
 
-    await levelUpChannel.send({ embeds: [announcement] }).catch(error => {
+    await levelUpChannel.send({ content: member.toString(), embeds: [announcement], allowedMentions: { users: [member.id] } }).catch(error => {
       logger.error(`Failed to send level up message in channel ${levelUpChannel.id}:`, error);
     });
   } catch (error) {
