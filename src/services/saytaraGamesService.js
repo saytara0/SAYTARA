@@ -18,20 +18,40 @@ function addScore(guildId,userId,amount){const k=key(guildId);if(!scores.has(k))
 function scoreBoard(guildId){return [...(scores.get(key(guildId))||new Map()).entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);}
 function row(buttons){const rows=[];for(let i=0;i<buttons.length;i+=5)rows.push(new ActionRowBuilder().addComponents(buttons.slice(i,i+5)));return rows;}
 function active(guildId){return games.get(key(guildId));}
-function clear(game){if(game?.timer)clearTimeout(game.timer);}
+function clear(game){if(game?.timer)clearTimeout(game.timer);if(game?.countdownInterval)clearInterval(game.countdownInterval);}
 export function getSaytaraGamesStatus(guildId){
  const g=active(guildId);
  return {editBattle:g?.type==='editbattle'?{active:true,phase:g.phase,channelId:g.channelId,theme:g.theme,submissions:g.submissions?.size||0,votes:g.votes?.size||0}: {active:false},
  mindGames:g?.type==='mindgames'?{active:true,channelId:g.channelId,question:g.question?.q}: {active:false},
  leaderboard:scoreBoard(guildId).map(([userId,points])=>({userId,points}))};
 }
+function editBattleLobbyEmbed(game,seconds){
+ const names=[...game.players.values()].map(p=>'• <@'+p.id+'>').join('\n')||'لسه محدش دخل التحدي — دوس دخول وشارك!';
+ return new EmbedBuilder().setColor(0x8b5cf6).setTitle('🎬 SAYTARA EDIT BATTLE').setDescription('**التحدي:** '+game.theme+'\n\n**اللاعبين ('+game.players.size+'):**\n'+names+'\n\n⏳ **اللعبة هتبدأ بعد:**').addFields({name:'العد التنازلي',value:'**'+seconds+' ثانية**',inline:true}).setFooter({text:'SAYTARA · اختار دخول لو حابب تشارك، أو خروج لو غيرت رأيك.'});
+}
+function editBattleLobbyButtons(game){
+ return [new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId('saytara_game:join:'+game.guildId).setLabel('دخول').setEmoji('🎮').setStyle(ButtonStyle.Success),
+  new ButtonBuilder().setCustomId('saytara_game:leave:'+game.guildId).setLabel('خروج').setEmoji('🚪').setStyle(ButtonStyle.Secondary)
+ )];
+}
 export async function startEditBattle(channel,host){
  const existing=active(channel.guildId);if(existing)return {ok:false,error:'فيه لعبة تانية شغالة بالفعل في السيرفر.'};
  const theme=themes[Math.floor(Math.random()*themes.length)];
- const game={type:'editbattle',guildId:channel.guildId,channelId:channel.id,channel,hostId:host.id,theme,phase:'submissions',submissions:new Map(),votes:new Map()};
+ const game={type:'editbattle',guildId:channel.guildId,channelId:channel.id,channel,hostId:host?.id||null,theme,phase:'lobby',players:new Map(),submissions:new Map(),votes:new Map(),lobbyEndsAt:Date.now()+30_000};
  games.set(key(channel.guildId),game);
- game.message=await channel.send({embeds:[new EmbedBuilder().setColor(0x8b5cf6).setTitle('🎬 SAYTARA EDIT BATTLE').setDescription('**التحدي:** '+theme+'\n\nقدّم شغلك بالأمر `!تسليم رابط_الإيديت` خلال 10 دقائق. بعد كده صاحب التحدي يكتب `!تصويت` لفتح التصويت.\n\nالفائز يحصل على **100 نقطة** والمشاركة **10 نقاط**.').setFooter({text:'SAYTARA · Keep Editing. Stay Creative.'})]});
- game.timer=setTimeout(()=>finishSubmissions(game).catch(()=>{}),10*60*1000);
+ game.message=await channel.send({embeds:[editBattleLobbyEmbed(game,30)],components:editBattleLobbyButtons(game)});
+ game.countdownInterval=setInterval(async()=>{
+  if(games.get(key(game.guildId))!==game||game.phase!=='lobby')return;
+  const seconds=Math.max(0,Math.ceil((game.lobbyEndsAt-Date.now())/1000));
+  await game.message.edit({embeds:[editBattleLobbyEmbed(game,seconds)],components:editBattleLobbyButtons(game)}).catch(()=>{});
+ },1000);
+ game.timer=setTimeout(async()=>{
+  if(games.get(key(game.guildId))!==game||game.phase!=='lobby')return;
+  clear(game);game.phase='submissions';
+  await game.message.edit({embeds:[new EmbedBuilder().setColor(0x22c55e).setTitle('🚀 بدأ SAYTARA EDIT BATTLE!').setDescription('**التحدي:** '+game.theme+'\n\n**المشاركين:** '+(game.players.size?[...game.players.values()].map(p=>'<@'+p.id+'>').join('، '):'لم ينضم أحد في وقت الانتظار')+'\n\n📩 باب التسليم مفتوح لمدة **10 دقائق**. ابعت مشاركتك بالأمر: `!تسليم رابط_الإيديت`.\nبعد انتهاء الوقت يبدأ التصويت تلقائياً، أو يقدر صاحب التحدي يكتب `!تصويت`.\n\n🏆 الفائز: **100 نقطة** · كل مشاركة: **10 نقاط**.')],components:[]}).catch(()=>{});
+  game.timer=setTimeout(()=>finishSubmissions(game).catch(()=>{}),10*60*1000);
+ },30_000);
  return {ok:true,theme};
 }
 export async function startEditVoting(guildId, actorId){const game=active(guildId);if(!game||game.type!=='editbattle'||game.phase!=='submissions')return {ok:false,error:'لا يوجد تحدي إيديت مفتوح للتصويت.'};if(game.hostId!==actorId)return {ok:false,error:'صاحب التحدي أو الإدارة فقط يقدروا يفتحوا التصويت.'};clear(game);await finishSubmissions(game);return {ok:true};}
@@ -77,6 +97,20 @@ export async function startMindGames(channel){
 export async function handleSaytaraGameButton(interaction,args){
  const [action,guildId,value]=args;const g=active(guildId);
  if(!g)return interaction.reply({content:'الجولة انتهت بالفعل.',ephemeral:true});
+ if(g.type==='editbattle'&&g.phase==='lobby'&&(action==='join'||action==='leave')){
+  if(action==='join'){
+   if(g.players.has(interaction.user.id))return interaction.reply({content:'أنت داخل التحدي بالفعل 🎮',ephemeral:true});
+   g.players.set(interaction.user.id,{id:interaction.user.id,name:interaction.member?.displayName||interaction.user.username});
+   await interaction.deferUpdate();
+  }else{
+   if(!g.players.has(interaction.user.id))return interaction.reply({content:'أنت مش مشترك في التحدي.',ephemeral:true});
+   g.players.delete(interaction.user.id);
+   await interaction.deferUpdate();
+  }
+  const seconds=Math.max(0,Math.ceil((g.lobbyEndsAt-Date.now())/1000));
+  await g.message.edit({embeds:[editBattleLobbyEmbed(g,seconds)],components:editBattleLobbyButtons(g)}).catch(()=>{});
+  return;
+ }
  if(action==='vote'&&g.type==='editbattle'&&g.phase==='voting'){
   if(g.votes.has(interaction.user.id))return interaction.reply({content:'صوتك اتسجل بالفعل.',ephemeral:true});
   if(!g.submissions.has(value))return interaction.reply({content:'المشاركة دي مش موجودة.',ephemeral:true});
