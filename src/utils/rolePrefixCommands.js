@@ -147,7 +147,7 @@ export async function handleRolePrefixCommand(message, client) {
                 return true;
             }
 
-            await target.roles.add(role, `Added by ${message.author.tag}`);
+            await target.roles.add(role, `Added by ${message.author.tag} (${message.author.id})`);
             await send(`✅ تمت إضافة رتبة **${role.name}** إلى ${target}.`);
         } else {
             if (!target.roles.cache.has(role.id)) {
@@ -155,7 +155,7 @@ export async function handleRolePrefixCommand(message, client) {
                 return true;
             }
 
-            await target.roles.remove(role, `Removed by ${message.author.tag}`);
+            await target.roles.remove(role, `Removed by ${message.author.tag} (${message.author.id})`);
             await send(`✅ تمت إزالة رتبة **${role.name}** من ${target}.`);
         }
 
@@ -304,7 +304,7 @@ export async function handleRolePickerInteraction(interaction, client) {
         if (action === 'add') {
             await target.roles.add(
                 role,
-                `Added by ${interaction.user.tag}`
+                `Added by ${interaction.user.tag} (${interaction.user.id})`
             );
 
             await interaction.update({
@@ -314,7 +314,7 @@ export async function handleRolePickerInteraction(interaction, client) {
         } else {
             await target.roles.remove(
                 role,
-                `Removed by ${interaction.user.tag}`
+                `Removed by ${interaction.user.tag} (${interaction.user.id})`
             );
 
             await interaction.update({
