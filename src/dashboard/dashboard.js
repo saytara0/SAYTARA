@@ -40,8 +40,8 @@ function cookies(req) {
   }).filter(([key]) => key));
 }
 
-function setCookie(res, name, value, maxAge) {
-  res.append('Set-Cookie', name + '=' + encodeURIComponent(value) + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + maxAge);
+function setCookie(res, name, value, maxAge, sameSite = 'Lax') {
+  res.append('Set-Cookie', name + '=' + encodeURIComponent(value) + '; Path=/; HttpOnly; Secure; SameSite=' + sameSite + '; Max-Age=' + maxAge);
 }
 
 function clearCookie(res, name) {
@@ -60,7 +60,7 @@ function getSession(req) {
 
 function oauthConfig(req) {
   const clientId = process.env.DISCORD_OAUTH_CLIENT_ID || process.env.CLIENT_ID;
-  const clientSecret = process.env.DISCORD_CLIENT_SECRET;
+  const clientSecret = process.env.DISCORD_CLIENT_SECRET || process.env.CLIENT_SECRET;
   const protocol = req.get('x-forwarded-proto') || req.protocol;
   const redirectUri = process.env.DASHBOARD_REDIRECT_URI || (protocol + '://' + req.get('host') + '/dashboard/oauth/callback');
   return { clientId, clientSecret, redirectUri };
@@ -129,7 +129,7 @@ export function mountDashboard(app, client) {
     const { clientId, clientSecret, redirectUri } = oauthConfig(req);
     if (!clientId || !clientSecret || !secret()) return res.redirect('/dashboard?setup=required');
     const state = randomBytes(24).toString('hex');
-    setCookie(res, STATE_COOKIE, signedValue(state), 600);
+    setCookie(res, STATE_COOKIE, signedValue(state), 600, 'None');
     const url = new URL('https://discord.com/oauth2/authorize');
     url.searchParams.set('client_id', clientId);
     url.searchParams.set('redirect_uri', redirectUri);
