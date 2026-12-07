@@ -69,7 +69,9 @@ async function execute(interaction, client, args) {
             await channel.permissionOverwrites.edit(newOwner.id, {
                 ViewChannel: true, Connect: true, Speak: true, PrioritySpeaker: true, MoveMembers: true
             });
-            await channel.permissionOverwrites.edit(interaction.user.id, { MoveMembers: false });
+            await channel.permissionOverwrites.edit(interaction.user.id, {
+                ViewChannel: null, Connect: null, Speak: null, PrioritySpeaker: null, MoveMembers: false
+            });
             return interaction.reply({ content: `👑 تم نقل ملكية الروم إلى <@${newOwner.id}> بنجاح.`, ephemeral: true });
         }
 
