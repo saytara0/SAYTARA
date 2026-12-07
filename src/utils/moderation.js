@@ -31,15 +31,11 @@ function buildModerationLogData(event) {
   const executorTag = event.executor?.split(' (')[0] || 'Moderator';
 
   const lines = [];
-  if (event.target) {
-    lines.push(formatLogLine('User', event.target));
-  }
-  if (event.reason) {
-    const reason = event.reason.length > 900
-      ? `${event.reason.substring(0, 897)}...`
-      : event.reason;
-    lines.push(formatLogLine('Reason', reason));
-  }
+  if (event.target) lines.push(formatLogLine('Target', event.target));
+  if (event.executor) lines.push(formatLogLine('Action by', event.executor));
+  const reasonText = event.reason || 'No reason provided';
+  const reason = reasonText.length > 900 ? `${reasonText.substring(0, 897)}...` : reasonText;
+  lines.push(formatLogLine('Reason', reason));
   if (event.duration) {
     lines.push(formatLogLine('Duration', event.duration));
   }
