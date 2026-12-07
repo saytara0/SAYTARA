@@ -15,14 +15,48 @@ export default {
       if (addedRoles.size || removedRoles.size) {
         const audit = await newMember.guild.fetchAuditLogs({ type: AuditLogEvent.MemberRoleUpdate, limit: 5 }).catch(() => null);
         const entry = audit?.entries?.find(item => item.target?.id === newMember.id && Date.now() - item.createdTimestamp < 10000);
-        const actor = entry?.executor;
-        await logEvent({ client: newMember.client, guildId: newMember.guild.id, eventType: EVENT_TYPES.ROLE_UPDATE, data: { title: 'Member roles updated', quoted: false, userId: newMember.id, lines: [
-          `**Member:** ${newMember.user} (${newMember.user.tag})`,
-          `**Added roles:** ${addedRoles.size ? addedRoles.map(role => role.toString()).join(', ') : 'None'}`,
-          `**Removed roles:** ${removedRoles.size ? removedRoles.map(role => role.name).join(', ') : 'None'}`,
-          `**Action by:** ${actor ? `${actor} (${actor.tag || actor.username})` : 'Unknown (audit log unavailable)'}`,
-          `**Reason:** ${entry?.reason || 'Not provided in Discord audit log'}`,
-        ] }});
+        // When the bot applies a role, the audit-log executor is the bot.
+        // Our command reason records the real moderator, so prefer that identity.
+        const reasonText = entry?.reason || 'Not provided in Discord audit log';
+        const reasonActorMatch = reasonText.match(/(?:Added|Removed) by (.+)$/i);
+        const actorTag = reasonActorMatch?.[1] || entry?.executor?.tag || entry?.executor?.username || null;
+        const actorUser = reasonActorMatch
+          ? await newMember.client.users.fetch(
+              reasonActorMatch[1].match(/(?:^|#)(\d{17,20})$/)?.[1] || ''
+            ).catch(() => null)
+          : entry?.executor || null;
+        const actorAvatar = actorUser?.displayAvatarURL({ extension: 'png', size: 128 }) || null;
+        const roleChanges = [
+          ...(addedRoles.size ? addedRoles.map(role => `🟢 ${role}`) : []),
+          ...(removedRoles.size ? removedRoles.map(role => `🔴 ${role}`) : []),
+        ];
+        await logEvent({
+          client: newMember.client,
+          guildId: newMember.guild.id,
+          eventType: EVENT_TYPES.ROLE_UPDATE,
+          data: {
+            title: addedRoles.size && removedRoles.size
+              ? '🎭 Member Roles Updated'
+              : addedRoles.size ? '➕ Role Added' : '➖ Role Removed',
+            headline: `**${newMember.displayName}** — ${newMember.user.tag}`,
+            quoted: false,
+            userId: newMember.id,
+            thumbnail: newMember.user.displayAvatarURL({ extension: 'png', size: 256 }),
+            author: actorUser ? {
+              name: `Action by ${actorUser.tag || actorUser.username}`,
+              iconURL: actorAvatar || actorUser.displayAvatarURL({ extension: 'png', size: 128 }),
+            } : actorTag ? { name: `Action by ${actorTag}` } : { name: 'Action by Unknown' },
+            footer: actorUser
+              ? { text: `Moderator: ${actorUser.tag || actorUser.username}`, iconURL: actorAvatar || undefined }
+              : { text: 'Role moderation log' },
+            lines: [
+              `**Member:** ${newMember.user} (${newMember.user.tag})`,
+              `**Changes:** ${roleChanges.join('\\n') || 'No role changes'}`,
+              `**Action by:** ${actorTag || (entry?.executor ? entry.executor.tag || entry.executor.username : 'Unknown (audit log unavailable)')}`,
+              `**Reason:** ${reasonText}`,
+            ],
+          },
+        });
       }
 
       if (oldMember.nickname !== newMember.nickname) {
