@@ -279,11 +279,11 @@ try {
     const welcomeEmbed = new EmbedBuilder()
         .setColor(embedColor)
         .setTitle(fillMessage(messageSettings.title || '🎧 SAYTARA | Temporary Voice').slice(0, 256))
-        .setDescription(fillMessage(messageSettings.description || 'أهلاً {owner} في رومك الصوتي!\\nاستخدم الأزرار بالأسفل للتحكم في الروم.').slice(0, 4000))
+        .setDescription(fillMessage(messageSettings.description || 'أهلاً {owner} في رومك الصوتي!\nاستخدم الأزرار بالأسفل للتحكم في الروم.').slice(0, 4000))
         .setFooter({ text: fillMessage(messageSettings.footer || 'SAYTARA Voice System').slice(0, 2048) })
         .setTimestamp();
     const imageUrl = String(messageSettings.imageUrl || '').trim();
-    if (/^https?:\\/\\//i.test(imageUrl)) welcomeEmbed.setImage(imageUrl);
+    if (/^https?:\/\/i.test(imageUrl)) welcomeEmbed.setImage(imageUrl);
     
 const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
