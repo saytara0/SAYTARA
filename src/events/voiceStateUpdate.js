@@ -195,7 +195,7 @@ if (now - lastCreation < VOICE_CREATE_COOLDOWN_MS) {
                     nameTemplate.includes('{displayName}')
                 ) {
                     finalName = formatChannelName(nameTemplate, {
-                        username: member.user.username,
+                        username: member.displayName,
                         userTag: member.user.tag,
                         displayName: member.displayName,
                         guildName: guild.name,
@@ -446,7 +446,7 @@ await tempChannel.send({
                     const nameTemplate = channelOptions.nameTemplate || config.channelNameTemplate;
                     
                     const newChannelName = sanitizeVoiceChannelName(formatChannelName(nameTemplate, {
-                        username: newOwner.user.username,
+                        username: newOwner.displayName,
                         userTag: newOwner.user.tag,
                         displayName: newOwner.displayName,
                         guildName: channel.guild.name,
