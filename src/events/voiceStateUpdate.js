@@ -206,7 +206,9 @@ if (now - lastCreation < VOICE_CREATE_COOLDOWN_MS) {
                 }
 
                 // A returning owner gets the last name they set, not a fresh template name.
-                const channelName = sanitizeVoiceChannelName(ownerProfile.customName || finalName);
+                // Always generate the room name from the member's current server display name.
+                // ownerProfile.customName could contain a stale auto-generated username from an older bot version.
+                const channelName = sanitizeVoiceChannelName(finalName);
 
                 if (!member.voice?.channel || member.voice.channel.id !== triggerChannel.id) {
                     logger.debug(`Member ${member.id} no longer in trigger channel ${triggerChannel.id}, aborting temporary channel creation`);
