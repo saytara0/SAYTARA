@@ -283,7 +283,7 @@ try {
         .setFooter({ text: fillMessage(messageSettings.footer || 'SAYTARA Voice System').slice(0, 2048) })
         .setTimestamp();
     const imageUrl = String(messageSettings.imageUrl || '').trim();
-    if (/^https?:\/\/i.test(imageUrl)) welcomeEmbed.setImage(imageUrl);
+    if (imageUrl.startsWith('https://') || imageUrl.startsWith('http://')) welcomeEmbed.setImage(imageUrl);
     
 const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
