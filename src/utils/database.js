@@ -1171,27 +1171,32 @@ export async function getTemporaryChannelInfo(client, guildId, channelId) {
     }
 }
 
-export function formatChannelName(template, variables) {
-    let formatted = template;
-    
+export function formatChannelName(template, variables = {}) {
+    let formatted = String(template || "{username}'s Room");
+
+    // Support both legacy snake_case and dashboard camelCase placeholders.
     const replacements = {
-        '{username}': variables.username || 'User',
-        '{user_tag}': variables.userTag || 'User#0000',
-        '{display_name}': variables.displayName || 'User',
-        '{guild_name}': variables.guildName || 'Server',
-        '{channel_name}': variables.channelName || 'Voice Channel'
+        username: variables.username || variables.displayName || 'User',
+        user_tag: variables.userTag || 'User#0000',
+        userTag: variables.userTag || 'User#0000',
+        display_name: variables.displayName || variables.username || 'User',
+        displayName: variables.displayName || variables.username || 'User',
+        guild_name: variables.guildName || 'Server',
+        guildName: variables.guildName || 'Server',
+        channel_name: variables.channelName || 'Voice Channel',
+        channelName: variables.channelName || 'Voice Channel'
     };
-    
+
     for (const [placeholder, value] of Object.entries(replacements)) {
-        formatted = formatted.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), 'g'), value);
+        formatted = formatted.replaceAll('{' + placeholder + '}', String(value));
     }
-    
-    formatted = formatted.replace(/[^\w\s-]/g, '').trim();
-formatted = formatted.substring(0, 100);
-    
+
+    // Keep Arabic and other Unicode letters/numbers valid in Discord channel names.
+    formatted = formatted.replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, ' ').trim();
+    formatted = formatted.substring(0, 100);
+
     return formatted || 'Voice Channel';
 }
-
 function generateCaseId() {
     return `${Date.now().toString(36)}-${Math.random().toString(36).substr(2, 4)}`;
 }
