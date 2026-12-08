@@ -1188,7 +1188,7 @@ export function formatChannelName(template, variables = {}) {
     };
 
     for (const [placeholder, value] of Object.entries(replacements)) {
-        formatted = formatted.replaceAll(\`{\${placeholder}}\`, String(value));
+        formatted = formatted.replaceAll('{' + placeholder + '}', String(value));
     }
 
     // Keep Arabic and other Unicode letters/numbers valid in Discord channel names.
