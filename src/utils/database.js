@@ -1188,16 +1188,15 @@ export function formatChannelName(template, variables = {}) {
     };
 
     for (const [placeholder, value] of Object.entries(replacements)) {
-        formatted = formatted.replace(new RegExp('\\\\{' + placeholder + '\\\\}', 'g'), String(value));
+        formatted = formatted.replaceAll(\`{\${placeholder}}\`, String(value));
     }
 
     // Keep Arabic and other Unicode letters/numbers valid in Discord channel names.
-    formatted = formatted.replace(/[^\\p{L}\\p{N}\\s-]/gu, '').replace(/\\s+/g, ' ').trim();
+    formatted = formatted.replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, ' ').trim();
     formatted = formatted.substring(0, 100);
 
     return formatted || 'Voice Channel';
 }
-
 function generateCaseId() {
     return `${Date.now().toString(36)}-${Math.random().toString(36).substr(2, 4)}`;
 }
