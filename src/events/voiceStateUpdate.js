@@ -190,10 +190,7 @@ if (now - lastCreation < VOICE_CREATE_COOLDOWN_MS) {
 
                 let finalName;
 
-                if (
-                    nameTemplate.includes('{username}') ||
-                    nameTemplate.includes('{displayName}')
-                ) {
+                if ( /\{(?:username|user_tag|userTag|displayName|display_name|guild_name|guildName|channel_name|channelName)\}/.test(nameTemplate) ) {
                     finalName = formatChannelName(nameTemplate, {
                         username: member.displayName,
                         userTag: member.user.tag,
