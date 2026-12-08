@@ -267,14 +267,23 @@ userLimit: userLimit === 0 ? undefined : userLimit,
                     logger.debug(`Skipped moving ${member.id} to temporary channel ${tempChannel.id} because voice state changed`);
                 }
                 
-// Send welcome message in the temporary voice channel chat
+// Send the configurable control message in the temporary voice channel chat
 try {
+    const messageSettings = config.controlMessage || {};
+    const fillMessage = (value) => String(value || '')
+        .replaceAll('{owner}', member.toString())
+        .replaceAll('{owner_name}', member.displayName)
+        .replaceAll('{server}', guild.name)
+        .replaceAll('{channel}', tempChannel.name);
+    const embedColor = /^#[0-9a-fA-F]{6}$/.test(messageSettings.color || '') ? messageSettings.color : '#8B5CF6';
     const welcomeEmbed = new EmbedBuilder()
-        .setColor('#8B5CF6')
-        .setTitle('🎧 SAYTARA | Temporary Voice')
-        .setImage(guild.iconURL({ size: 1024 }) || member.user.displayAvatarURL({ size: 1024 }))
-        .setFooter({ text: 'SAYTARA Voice System' })
+        .setColor(embedColor)
+        .setTitle(fillMessage(messageSettings.title || '🎧 SAYTARA | Temporary Voice').slice(0, 256))
+        .setDescription(fillMessage(messageSettings.description || 'أهلاً {owner} في رومك الصوتي!\\nاستخدم الأزرار بالأسفل للتحكم في الروم.').slice(0, 4000))
+        .setFooter({ text: fillMessage(messageSettings.footer || 'SAYTARA Voice System').slice(0, 2048) })
         .setTimestamp();
+    const imageUrl = String(messageSettings.imageUrl || '').trim();
+    if (/^https?:\\/\\//i.test(imageUrl)) welcomeEmbed.setImage(imageUrl);
     
 const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
