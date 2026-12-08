@@ -929,7 +929,7 @@ export function mountDashboard(app, client) {
   app.get('/dashboard/api/jointocreate', async (req, res) => {
     try {
       const config = await getJoinToCreateConfig(client, guildId);
-      res.json({ config: { enabled: Boolean(config.enabled), triggerChannels: Array.isArray(config.triggerChannels) ? config.triggerChannels : [], userLimit: Number(config.userLimit) || 0, bitrate: Number(config.bitrate) || 64000, channelNameTemplate: config.channelNameTemplate || "{username}'s Room" } });
+      res.json({ config: { enabled: Boolean(config.enabled), triggerChannels: Array.isArray(config.triggerChannels) ? config.triggerChannels : [], userLimit: Number(config.userLimit) || 0, bitrate: Number(config.bitrate) || 64000, channelNameTemplate: config.channelNameTemplate || "{displayName}'s Room", controlMessage: { title: config.controlMessage?.title || '🎧 SAYTARA | Temporary Voice', description: config.controlMessage?.description || 'أهلاً {owner} في رومك الصوتي!\\nاستخدم الأزرار بالأسفل للتحكم في الروم.', footer: config.controlMessage?.footer || 'SAYTARA Voice System', color: config.controlMessage?.color || '#8B5CF6', imageUrl: config.controlMessage?.imageUrl || '' } } });
     } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل إعدادات Join to Create' }); }
   });
   app.post('/dashboard/api/jointocreate', async (req, res) => {
@@ -949,6 +949,28 @@ export function mountDashboard(app, client) {
       await saveJoinToCreateConfig(client, guildId, { ...current, enabled: body.enabled === true, triggerChannels: validChannels, userLimit: body.userLimit, bitrate: body.bitrate, channelNameTemplate: body.channelNameTemplate.trim() });
       res.json({ ok: true });
     } catch (error) { res.status(400).json({ error: error.message || 'تعذر حفظ إعدادات Join to Create' }); }
+  });
+  app.post('/dashboard/api/jointocreate/message', async (req, res) => {
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const actor = await guild.members.fetch(req.dashboardUser.id);
+      if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });
+      const body = req.body?.controlMessage || {};
+      const title = String(body.title || '').trim();
+      const description = String(body.description || '').trim();
+      const footer = String(body.footer || '').trim();
+      const color = String(body.color || '#8B5CF6');
+      const imageUrl = String(body.imageUrl || '').trim();
+      if (!title || title.length > 256 || !description || description.length > 4000 || footer.length > 2048 || !/^#[0-9a-fA-F]{6}$/.test(color) || imageUrl.length > 500) return res.status(400).json({ error: 'راجع العنوان والنص والتذييل واللون والرابط' });
+      if (imageUrl) {
+        let parsed;
+        try { parsed = new URL(imageUrl); } catch { return res.status(400).json({ error: 'رابط الصورة غير صالح' }); }
+        if (!['http:', 'https:'].includes(parsed.protocol)) return res.status(400).json({ error: 'رابط الصورة يجب أن يبدأ بـ https أو http' });
+      }
+      const current = await getJoinToCreateConfig(client, guildId);
+      await saveJoinToCreateConfig(client, guildId, { ...current, controlMessage: { title, description, footer, color, imageUrl } });
+      res.json({ ok: true });
+    } catch (error) { res.status(400).json({ error: error.message || 'تعذر حفظ رسالة التحكم' }); }
   });
   app.get('/dashboard/api/counters', async (req, res) => {
     try {
