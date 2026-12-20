@@ -392,7 +392,7 @@ async function loadJtc(){
  $('jtcEnabled').value=String(Boolean(d.config.enabled));
  $('jtcLimit').value=d.config.userLimit??0;
  $('jtcBitrate').value=Math.round((d.config.bitrate||64000)/1000);
- $('jtcTemplate').value=d.config.channelNameTemplate||'{username}\\'s Room';
+ $('jtcTemplate').value=d.config.channelNameTemplate||"{username}'s Room";
  const voice=metadata.channels.filter(c=>c.type===2||c.type===13);
  $('jtcTriggers').innerHTML=voice.map(c=>'<option value="'+c.id+'">🔊 '+escapeHtml(c.name)+'</option>').join('');
  [...(d.config.triggerChannels||[])].forEach(id=>{const option=[...$('jtcTriggers').options].find(o=>o.value===id);if(option)option.selected=true});
