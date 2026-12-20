@@ -269,12 +269,21 @@ userLimit: userLimit === 0 ? undefined : userLimit,
                 
 // Send welcome message in the temporary voice channel chat
 try {
+    const panel = refreshedConfig.welcomePanel || {};
+    const fillPanelText = (value) => String(value || '')
+        .replaceAll('{owner}', member.toString())
+        .replaceAll('{username}', member.displayName || member.user.username)
+        .replaceAll('{server}', guild.name);
     const welcomeEmbed = new EmbedBuilder()
-        .setColor('#8B5CF6')
-        .setTitle('🎧 SAYTARA | Temporary Voice')
-        .setImage(guild.iconURL({ size: 1024 }) || member.user.displayAvatarURL({ size: 1024 }))
-        .setFooter({ text: 'SAYTARA Voice System' })
+        .setColor(/^#[0-9a-fA-F]{6}$/.test(panel.color || '') ? panel.color : '#8B5CF6')
+        .setTitle(fillPanelText(panel.title || '🎧 SAYTARA | Temporary Voice').slice(0, 256))
+        .setDescription(fillPanelText(panel.description || 'أهلاً بيك في رومك الخاص! استخدم الأزرار بالأسفل للتحكم في الروم.').slice(0, 4096))
+        .setFooter({ text: fillPanelText(panel.footer || 'SAYTARA Voice System').slice(0, 2048) })
         .setTimestamp();
+    const panelImage = typeof panel.imageUrl === 'string' && /^https:\/\//i.test(panel.imageUrl)
+        ? panel.imageUrl
+        : guild.iconURL({ size: 1024 });
+    if (panelImage) welcomeEmbed.setImage(panelImage);
     
 const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()

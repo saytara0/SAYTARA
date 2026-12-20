@@ -146,7 +146,32 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}.shell{
 <div class="notice">ملاحظة: Discord لا يسمح بإخفاء رسالة النظام الأصلية التي تظهر لكل الأعضاء؛ البوت سيضيف رسالة شكر مخصصة بجانبها.</div>
 </div>
 <div class="card"><h2>معلومات وحدود التحكم</h2><p>أي إعداد أو إجراء غير مدعوم من Discord API أو غير موجود في نسخة البوت الحالية لن يظهر كتحكم وهمي. هنضيف لكل نظام واجهته الفعلية بعد ربطه بخدمته.</p><div class="notice">الصلاحيات وترتيب الرتب في Discord تظل هي المرجع النهائي، ولا يمكن للوحة تجاوزها.</div></div></section>
-<section id="jointocreate" class="section"><div class="card"><h2>إعدادات Join to Create</h2><p>تحكم في قنوات الإنشاء والاسم الافتراضي وحدود الرومات وجودة الصوت. إعدادات كل مالك المحفوظة تظل مستقلة عن الإعدادات الافتراضية.</p><div class="two"><div class="field"><label>حالة النظام</label><select id="jtcEnabled"><option value="true">مفعّل</option><option value="false">متوقف</option></select></div><div class="field"><label>حد الأعضاء الافتراضي (0 = بدون حد)</label><input id="jtcLimit" type="number" min="0" max="99"></div><div class="field"><label>Bitrate الافتراضي (kbps)</label><input id="jtcBitrate" type="number" min="8" max="384"></div><div class="field"><label>قالب اسم الروم</label><input id="jtcTemplate" maxlength="90" placeholder="{username}'s Room"></div></div><div class="field"><label>قنوات Join to Create (يمكن اختيار أكثر من قناة)</label><select id="jtcTriggers" multiple size="6" style="min-height:130px"></select></div><button class="btn" id="saveJtc">حفظ إعدادات Join to Create</button><span class="muted" id="jtcStatus"></span><div class="notice">المتغيرات المتاحة في الاسم: {username} و {displayName}. لا تغيّر الإعدادات المحفوظة لأصحاب الرومات الحاليين.</div></div></section>
+<section id="jointocreate" class="section">
+<div class="card"><h2>إعدادات Join to Create</h2><p>تحكم في قنوات الإنشاء والاسم الافتراضي وحدود الرومات وجودة الصوت.</p>
+<div class="two">
+<div class="field"><label>حالة النظام</label><select id="jtcEnabled"><option value="true">مفعّل</option><option value="false">متوقف</option></select></div>
+<div class="field"><label>حد الأعضاء الافتراضي (0 = بدون حد)</label><input id="jtcLimit" type="number" min="0" max="99"></div>
+<div class="field"><label>Bitrate الافتراضي (kbps)</label><input id="jtcBitrate" type="number" min="8" max="384"></div>
+<div class="field"><label>قالب اسم الروم</label><input id="jtcTemplate" maxlength="90" placeholder="{username}'s Room"></div>
+</div>
+<div class="field"><label>قنوات Join to Create (يمكن اختيار أكثر من قناة)</label><select id="jtcTriggers" multiple size="6" style="min-height:130px"></select></div>
+<button class="btn" id="saveJtc">حفظ إعدادات Join to Create</button><span class="muted" id="jtcStatus"></span>
+<div class="notice">المتغيرات المتاحة في الاسم: {username} و {displayName}. لا تغيّر الإعدادات المحفوظة لأصحاب الرومات الحاليين.</div>
+</div>
+<div class="card"><h2>رسالة التحكم داخل شات الروم</h2><p>عدّل شكل رسالة SAYTARA التي تظهر تلقائياً داخل شات كل روم جديد. اترك رابط الصورة فارغاً لاستخدام صورة السيرفر.</p>
+<div class="two">
+<div class="field"><label>عنوان الرسالة</label><input id="jtcPanelTitle" maxlength="256" placeholder="🎧 SAYTARA | Temporary Voice"></div>
+<div class="field"><label>النص أسفل العنوان</label><input id="jtcPanelFooter" maxlength="2048" placeholder="SAYTARA Voice System"></div>
+<div class="field"><label>لون الـ Embed</label><input id="jtcPanelColor" type="color" value="#8B5CF6" style="height:46px;padding:5px"></div>
+<div class="field"><label>رابط صورة الرسالة (اختياري)</label><input id="jtcPanelImage" type="url" maxlength="1000" placeholder="https://example.com/image.png"></div>
+</div>
+<div class="field"><label>وصف الرسالة</label><textarea id="jtcPanelDescription" maxlength="4096" rows="4" placeholder="أهلاً بيك في رومك الخاص! استخدم الأزرار بالأسفل للتحكم في الروم."></textarea><span class="muted">تقدر تستخدم {owner} لمنشن صاحب الروم، و {username} لاسمه، و {server} لاسم السيرفر.</span></div>
+<div class="two">
+<div class="card" style="margin-top:0"><h2>معاينة الرسالة</h2><div id="jtcPreviewCard" style="background:#0e0c15;border:1px solid var(--line);border-right:4px solid #8B5CF6;border-radius:10px;padding:14px"><strong id="jtcPreviewTitle">🎧 SAYTARA | Temporary Voice</strong><div id="jtcPreviewDescription" style="white-space:pre-wrap;color:#c9c2d4;font-size:13px;margin-top:8px">أهلاً بيك في رومك الخاص!</div><img id="jtcPreviewImage" alt="" style="display:none;width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:10px"><div id="jtcPreviewFooter" class="muted" style="font-size:11px;margin-top:10px">SAYTARA Voice System</div></div></div>
+<div class="card" style="margin-top:0"><h2>أزرار التحكم</h2><p>الأزرار الحالية ستظل تعمل بنفس وظائفها.</p><div class="row"><span>🔒 Lock / Unlock</span><span>👁 Hide / Show</span><span>✏️ Rename</span><span>👥 Set Limit</span><span>🎚 Bitrate</span><span>👑 Transfer Owner</span><span>🛡 Trust / Untrust</span><span>⛔ Block / Unblock</span></div></div>
+</div>
+<button class="btn" id="saveJtcPanel">حفظ رسالة التحكم</button><span class="muted" id="jtcPanelStatus"></span>
+</div></section>
 <section id="counters" class="section"><div class="card"><h2>عدادات السيرفر الصوتية</h2><p>اربط قناة صوتية بعدد الأعضاء أو البوتات ليحدّث البوت اسمها تلقائياً.</p><div class="two"><div class="field"><label>القناة الصوتية الموجودة</label><select id="counterChannel"></select></div><div class="field"><label>نوع العداد</label><select id="counterType"><option value="members">الأعضاء + البوتات</option><option value="members_only">الأعضاء فقط</option><option value="bots">البوتات فقط</option></select></div></div><div class="row"><button class="btn" id="addCounter">إضافة العداد</button><button class="btn secondary" id="refreshCounters">تحديث</button></div><div id="counterList" style="margin-top:14px">تحميل العدادات...</div></div></section>
 <section id="botsettings" class="section"><div class="card"><h2>هوية البوت</h2><p>غيّر اسم وصورة حساب البوت نفسه. التغيير يظهر في كل السيرفرات التي يوجد بها البوت، وقد تفرض Discord فترة انتظار بين تغييرات الاسم والصورة.</p><div class="row" style="align-items:center;margin-bottom:16px"><img id="botProfileAvatar" src="" alt="صورة البوت" style="width:76px;height:76px;border-radius:50%;object-fit:cover;background:var(--panel2)"><div><strong id="botProfileCurrentName">SAYTARA</strong><div class="muted">الصورة والاسم الحاليان</div></div></div><div class="field"><label>اسم البوت الجديد</label><input id="botProfileName" maxlength="32" placeholder="اكتب اسم البوت الجديد"></div><div class="field"><label>الصورة الجديدة</label><input id="botProfileImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><span class="muted">PNG أو JPG أو WEBP أو GIF · بحد أقصى 3MB</span></div><button class="btn" id="saveBotProfile">حفظ بيانات البوت</button><div class="notice">ملاحظة: هذا يغيّر اسم وصورة مستخدم البوت على Discord، وليس اسم البوت داخل هذه اللوحة فقط.</div></div></section>
 <section id="shortcuts" class="section">
@@ -347,8 +372,48 @@ $('saveBoostSettings').onclick=async()=>{
  const body={boostChannelId:$('boostChannel').value||null,boostMessage:$('boostMessage').value.trim()};
  try{await api('/server-settings',{method:'POST',body:JSON.stringify(body)});$('boostSettingsStatus').textContent='تم الحفظ';toast('تم حفظ إعدادات إشعارات الـ Boost')}catch(e){toast(e.message)}
 };
-async function loadJtc(){const d=await api('/jointocreate');$('jtcEnabled').value=String(Boolean(d.config.enabled));$('jtcLimit').value=d.config.userLimit??0;$('jtcBitrate').value=Math.round((d.config.bitrate||64000)/1000);$('jtcTemplate').value=d.config.channelNameTemplate||'{username}\'s Room';const voice=metadata.channels.filter(c=>c.type===2||c.type===13);$('jtcTriggers').innerHTML=voice.map(c=>'<option value="'+c.id+'">🔊 '+escapeHtml(c.name)+'</option>').join('');[...(d.config.triggerChannels||[])].forEach(id=>{const option=[...$('jtcTriggers').options].find(o=>o.value===id);if(option)option.selected=true})}
-$('saveJtc').onclick=async()=>{const body={enabled:$('jtcEnabled').value==='true',userLimit:Number($('jtcLimit').value),bitrate:Number($('jtcBitrate').value)*1000,channelNameTemplate:$('jtcTemplate').value.trim(),triggerChannels:[...$('jtcTriggers').selectedOptions].map(o=>o.value)};if(!Number.isInteger(body.userLimit)||body.userLimit<0||body.userLimit>99||!Number.isInteger(body.bitrate)||body.bitrate<8000||body.bitrate>384000||!body.channelNameTemplate||body.channelNameTemplate.length>90)return toast('راجع الحد والـBitrate وقالب الاسم');try{await api('/jointocreate',{method:'POST',body:JSON.stringify(body)});$('jtcStatus').textContent='تم الحفظ';toast('تم حفظ إعدادات Join to Create')}catch(e){toast(e.message)}};
+function renderJtcPreview(){
+ const title=$('jtcPanelTitle').value||'🎧 SAYTARA | Temporary Voice';
+ const description=$('jtcPanelDescription').value||'أهلاً بيك في رومك الخاص! استخدم الأزرار بالأسفل للتحكم في الروم.';
+ const footer=$('jtcPanelFooter').value||'SAYTARA Voice System';
+ const color=$('jtcPanelColor').value||'#8B5CF6';
+ $('jtcPreviewTitle').textContent=title;
+ $('jtcPreviewDescription').textContent=description;
+ $('jtcPreviewFooter').textContent=footer;
+ $('jtcPreviewTitle').style.color=color;
+ $('jtcPreviewCard').style.borderRightColor=color;
+ const image=$('jtcPanelImage').value.trim();
+ $('jtcPreviewImage').style.display=image?'block':'none';
+ $('jtcPreviewImage').src=image;
+ $('jtcPreviewImage').onerror=()=>{$('jtcPreviewImage').style.display='none'};
+}
+async function loadJtc(){
+ const d=await api('/jointocreate');
+ $('jtcEnabled').value=String(Boolean(d.config.enabled));
+ $('jtcLimit').value=d.config.userLimit??0;
+ $('jtcBitrate').value=Math.round((d.config.bitrate||64000)/1000);
+ $('jtcTemplate').value=d.config.channelNameTemplate||"{username}'s Room";
+ const voice=metadata.channels.filter(c=>c.type===2||c.type===13);
+ $('jtcTriggers').innerHTML=voice.map(c=>'<option value="'+c.id+'">🔊 '+escapeHtml(c.name)+'</option>').join('');
+ [...(d.config.triggerChannels||[])].forEach(id=>{const option=[...$('jtcTriggers').options].find(o=>o.value===id);if(option)option.selected=true});
+ const panel=d.config.welcomePanel||{};
+ $('jtcPanelTitle').value=panel.title||'🎧 SAYTARA | Temporary Voice';
+ $('jtcPanelDescription').value=panel.description||'أهلاً بيك في رومك الخاص! استخدم الأزرار بالأسفل للتحكم في الروم.';
+ $('jtcPanelFooter').value=panel.footer||'SAYTARA Voice System';
+ $('jtcPanelColor').value=panel.color||'#8B5CF6';
+ $('jtcPanelImage').value=panel.imageUrl||'';
+ renderJtcPreview();
+}
+['jtcPanelTitle','jtcPanelDescription','jtcPanelFooter','jtcPanelColor','jtcPanelImage'].forEach(id=>$(id).addEventListener('input',renderJtcPreview));
+$('saveJtc').onclick=async()=>{
+ const body={enabled:$('jtcEnabled').value==='true',userLimit:Number($('jtcLimit').value),bitrate:Number($('jtcBitrate').value)*1000,channelNameTemplate:$('jtcTemplate').value.trim(),triggerChannels:[...$('jtcTriggers').selectedOptions].map(o=>o.value)};
+ if(!Number.isInteger(body.userLimit)||body.userLimit<0||body.userLimit>99||!Number.isInteger(body.bitrate)||body.bitrate<8000||body.bitrate>384000||!body.channelNameTemplate||body.channelNameTemplate.length>90)return toast('راجع الحد والـBitrate وقالب الاسم');
+ try{await api('/jointocreate',{method:'POST',body:JSON.stringify(body)});$('jtcStatus').textContent='تم الحفظ';toast('تم حفظ إعدادات Join to Create')}catch(e){toast(e.message)}
+};
+$('saveJtcPanel').onclick=async()=>{
+ const welcomePanel={title:$('jtcPanelTitle').value.trim(),description:$('jtcPanelDescription').value.trim(),footer:$('jtcPanelFooter').value.trim(),color:$('jtcPanelColor').value,imageUrl:$('jtcPanelImage').value.trim()};
+ try{await api('/jointocreate',{method:'POST',body:JSON.stringify({welcomePanel})});$('jtcPanelStatus').textContent='تم الحفظ';toast('تم حفظ رسالة التحكم، وستظهر في الرومات الجديدة')}catch(e){toast(e.message)}
+};
 async function loadCounters(){const d=await api('/counters');$('counterList').innerHTML=d.counters.length?d.counters.map(x=>'<div class="row" style="justify-content:space-between;padding:10px;border-bottom:1px solid var(--line)"><div><strong>'+escapeHtml(x.label||x.type)+'</strong><div class="muted">'+escapeHtml(x.channelName||x.channelId)+' · '+escapeHtml(x.channelId)+'</div></div><button class="btn danger" data-delete-counter="'+escapeHtml(x.id)+'">حذف</button></div>').join(''):'لا توجد عدادات مضافة.'}
 $('addCounter').onclick=async()=>{const channelId=$('counterChannel').value,type=$('counterType').value;if(!channelId)return toast('اختار قناة صوتية');try{await api('/counters',{method:'POST',body:JSON.stringify({action:'add',channelId,type})});await loadCounters();toast('تمت إضافة العداد')}catch(e){toast(e.message)}};$('refreshCounters').onclick=()=>loadCounters().catch(e=>toast(e.message));$('counterList').onclick=async e=>{const b=e.target.closest('[data-delete-counter]');if(!b)return;try{await api('/counters',{method:'POST',body:JSON.stringify({action:'remove',id:b.dataset.deleteCounter})});await loadCounters();toast('تم حذف العداد')}catch(err){toast(err.message)}};
 const oldLoad=load;
@@ -916,7 +981,21 @@ export function mountDashboard(app, client) {
   app.get('/dashboard/api/jointocreate', async (req, res) => {
     try {
       const config = await getJoinToCreateConfig(client, guildId);
-      res.json({ config: { enabled: Boolean(config.enabled), triggerChannels: Array.isArray(config.triggerChannels) ? config.triggerChannels : [], userLimit: Number(config.userLimit) || 0, bitrate: Number(config.bitrate) || 64000, channelNameTemplate: config.channelNameTemplate || "{username}'s Room" } });
+      const welcomePanel = config.welcomePanel || {};
+      res.json({ config: {
+        enabled: Boolean(config.enabled),
+        triggerChannels: Array.isArray(config.triggerChannels) ? config.triggerChannels : [],
+        userLimit: Number(config.userLimit) || 0,
+        bitrate: Number(config.bitrate) || 64000,
+        channelNameTemplate: config.channelNameTemplate || "{username}'s Room",
+        welcomePanel: {
+          title: typeof welcomePanel.title === 'string' ? welcomePanel.title : '🎧 SAYTARA | Temporary Voice',
+          description: typeof welcomePanel.description === 'string' ? welcomePanel.description : 'أهلاً بيك في رومك الخاص! استخدم الأزرار بالأسفل للتحكم في الروم.',
+          footer: typeof welcomePanel.footer === 'string' ? welcomePanel.footer : 'SAYTARA Voice System',
+          color: /^#[0-9a-fA-F]{6}$/.test(welcomePanel.color || '') ? welcomePanel.color : '#8B5CF6',
+          imageUrl: typeof welcomePanel.imageUrl === 'string' ? welcomePanel.imageUrl : ''
+        }
+      }});
     } catch (error) { res.status(500).json({ error: error.message || 'تعذر تحميل إعدادات Join to Create' }); }
   });
   app.post('/dashboard/api/jointocreate', async (req, res) => {
@@ -925,6 +1004,24 @@ export function mountDashboard(app, client) {
       const actor = await guild.members.fetch(req.dashboardUser.id);
       if (!actor.permissions.has(PermissionFlagsBits.ManageGuild) && actor.id !== guild.ownerId) return res.status(403).json({ error: 'تحتاج صلاحية Manage Server' });
       const body = req.body || {};
+      const current = await getJoinToCreateConfig(client, guildId);
+      if (body.welcomePanel !== undefined) {
+        const panel = body.welcomePanel;
+        if (!panel || typeof panel !== 'object' || Array.isArray(panel)) return res.status(400).json({ error: 'إعدادات رسالة التحكم غير صحيحة' });
+        const title = String(panel.title ?? '').trim();
+        const description = String(panel.description ?? '').trim();
+        const footer = String(panel.footer ?? '').trim();
+        const color = String(panel.color ?? '#8B5CF6');
+        const imageUrl = String(panel.imageUrl ?? '').trim();
+        if (title.length > 256 || description.length > 4096 || footer.length > 2048 || !/^#[0-9a-fA-F]{6}$/.test(color) || imageUrl.length > 1000) return res.status(400).json({ error: 'راجع طول النصوص أو لون الرسالة أو رابط الصورة' });
+        if (imageUrl) {
+          let parsed;
+          try { parsed = new URL(imageUrl); } catch { return res.status(400).json({ error: 'رابط الصورة غير صحيح' }); }
+          if (parsed.protocol !== 'https:') return res.status(400).json({ error: 'رابط الصورة يجب أن يبدأ بـ https' });
+        }
+        await saveJoinToCreateConfig(client, guildId, { ...current, welcomePanel: { title, description, footer, color, imageUrl } });
+        return res.json({ ok: true });
+      }
       if (!Array.isArray(body.triggerChannels) || !Number.isInteger(body.userLimit) || body.userLimit < 0 || body.userLimit > 99 || !Number.isInteger(body.bitrate) || body.bitrate < 8000 || body.bitrate > 384000 || typeof body.channelNameTemplate !== 'string' || !body.channelNameTemplate.trim() || body.channelNameTemplate.length > 90) return res.status(400).json({ error: 'إعدادات Join to Create غير صحيحة' });
       const validChannels = [];
       for (const id of [...new Set(body.triggerChannels)].slice(0,20)) {
@@ -932,7 +1029,6 @@ export function mountDashboard(app, client) {
         if (!channel?.isVoiceBased() || channel.guildId !== guildId) return res.status(400).json({ error: 'كل قنوات الإنشاء يجب أن تكون قنوات صوتية من نفس السيرفر' });
         validChannels.push(channel.id);
       }
-      const current = await getJoinToCreateConfig(client, guildId);
       await saveJoinToCreateConfig(client, guildId, { ...current, enabled: body.enabled === true, triggerChannels: validChannels, userLimit: body.userLimit, bitrate: body.bitrate, channelNameTemplate: body.channelNameTemplate.trim() });
       res.json({ ok: true });
     } catch (error) { res.status(400).json({ error: error.message || 'تعذر حفظ إعدادات Join to Create' }); }
