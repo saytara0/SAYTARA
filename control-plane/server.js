@@ -169,3 +169,44 @@ app.use((error, _req, res, _next) => {
   res.status(status).json({ error: status === 500 ? 'حدث خطأ داخلي. راجع سجل لوحة التحكم.' : error.message });
 });
 app.listen(PORT, HOST, () => console.log(`SAYTARA CONTROL listening at http://127.0.0.1:${PORT}`));
+
+async function importExistingSaytaraBot() {
+  const token = String(process.env.DISCORD_TOKEN || '').trim();
+  const clientId = String(process.env.CLIENT_ID || '').trim();
+  if (!token || !clientId) {
+    console.log('[control-panel] Existing SAYTARA bot import skipped: DISCORD_TOKEN or CLIENT_ID is not configured.');
+    return;
+  }
+  if (!/^\\d{17,20}$/.test(clientId)) {
+    console.error('[control-panel] Existing SAYTARA bot import skipped: CLIENT_ID is invalid.');
+    return;
+  }
+  const identity = await inspectDiscordBot(token);
+  if (identity.discordId !== clientId) {
+    throw new Error('Configured DISCORD_TOKEN does not match CLIENT_ID.');
+  }
+  const bots = await readBots();
+  const existing = bots.find(bot => bot.clientId === clientId);
+  if (existing) {
+    existing.name = existing.name || 'SAYTARA';
+    existing.token = existing.token || encryptSecret(token);
+    Object.assign(existing, identity, { status: 'verified', verifiedAt: existing.verifiedAt || new Date().toISOString() });
+  } else {
+    bots.push({
+      id: randomBytes(12).toString('hex'),
+      name: 'SAYTARA',
+      clientId,
+      token: encryptSecret(token),
+      ...identity,
+      verifiedAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      status: 'verified',
+    });
+  }
+  await writeBots(bots);
+  console.log(`[control-panel] Existing bot ${identity.username} is available in My Bots.`);
+}
+
+importExistingSaytaraBot().catch(error => {
+  console.error('[control-panel] Could not import existing SAYTARA bot:', error.message);
+});
