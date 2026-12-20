@@ -165,6 +165,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.use((error, _req, res, _next) => {
   console.error('[control-panel]', error);
-  res.status(500).json({ error: 'حدث خطأ داخلي. راجع سجل لوحة التحكم.' });
+  const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 600 ? error.status : 500;
+  res.status(status).json({ error: status === 500 ? 'حدث خطأ داخلي. راجع سجل لوحة التحكم.' : error.message });
 });
 app.listen(PORT, HOST, () => console.log(`SAYTARA CONTROL listening at http://127.0.0.1:${PORT}`));
