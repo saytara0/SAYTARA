@@ -70,7 +70,7 @@ async function inspectDiscordBot(token) {
     throw Object.assign(new Error(`Discord API ردّ بحالة ${response.status}. حاول لاحقًا.`), { status: 502 });
   }
   const user = await response.json();
-  if (!user.bot || !/^\\d{17,20}$/.test(user.id || '')) {
+  if (!user.bot || !/^\d{17,20}$/.test(user.id || '')) {
     throw Object.assign(new Error('التوكن لا يعود إلى حساب بوت صالح.'), { status: 400 });
   }
   return {
