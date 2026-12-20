@@ -9,6 +9,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(here, '..');
 const running = new Map();
 const pending = new Map();
+const intentionalStops = new Set();
+let shuttingDown = false;
 
 function databaseAdminUrl() {
   const raw = process.env.CONTROL_DATABASE_ADMIN_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
@@ -118,11 +120,12 @@ export function createRuntimeManager({ readBots, writeBots, decryptSecret, exist
       });
       child.once('exit', async (code, signal) => {
         running.delete(id);
+        intentionalStops.delete(id);
         entry.status = code === 0 ? 'stopped' : 'error';
         log.end();
         await updateBot(id, {
           runtimeStatus: code === 0 ? 'stopped' : 'error',
-          runtimeDesiredState: code === 0 ? 'stopped' : bot.runtimeDesiredState,
+          runtimeDesiredState: shuttingDown ? 'running' : (intentionalStops.has(id) || code === 0 ? 'stopped' : 'running'),
           runtimeExitCode: code,
           runtimeSignal: signal || null,
         }).catch(() => {});
@@ -149,6 +152,7 @@ export function createRuntimeManager({ readBots, writeBots, decryptSecret, exist
     await updateBot(id, { runtimeDesiredState: 'stopped', runtimeStatus: 'stopping' });
     entry.status = 'stopping';
     const child = entry.child;
+    intentionalStops.add(id);
     child.kill('SIGTERM');
     await new Promise(resolve => {
       const timer = setTimeout(() => {
@@ -173,8 +177,16 @@ export function createRuntimeManager({ readBots, writeBots, decryptSecret, exist
   }
 
   async function shutdown() {
-    const ids = [...running.keys()];
-    await Promise.all(ids.map(id => stop(id).catch(() => {})));
+    shuttingDown = true;
+    const entries = [...running.entries()];
+    await Promise.all(entries.map(async ([id, entry]) => {
+      if (entry.child.exitCode !== null) return;
+      entry.child.kill('SIGTERM');
+      await new Promise(resolve => {
+        const timer = setTimeout(() => { if (entry.child.exitCode === null) entry.child.kill('SIGKILL'); resolve(); }, 8000);
+        entry.child.once('exit', () => { clearTimeout(timer); resolve(); });
+      });
+    }));
   }
 
   return { start, stop, restore, shutdown, getStatus };
