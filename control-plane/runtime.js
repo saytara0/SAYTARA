@@ -13,7 +13,7 @@ const intentionalStops = new Set();
 let shuttingDown = false;
 
 function databaseAdminUrl() {
-  const raw = process.env.CONTROL_DATABASE_ADMIN_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
+  const raw = process.env.CONTROL_DATABASE_ADMIN_URL;
   if (raw) {
     const url = new URL(raw);
     url.pathname = '/postgres';
