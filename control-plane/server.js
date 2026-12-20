@@ -155,8 +155,18 @@ app.post('/api/bots', sessionAuth, async (req, res, next) => {
     res.status(201).json({ id: bot.id, name: bot.name, clientId: bot.clientId, username: bot.username, avatarUrl: bot.avatarUrl, discordId: bot.discordId, createdAt: bot.createdAt, status: bot.status });
   } catch (error) { next(error); }
 });
-app.post('/api/bots/:id/start', sessionAuth, async (req, res, next) => {\n  try { res.json(await runtime.start(req.params.id)); } catch (error) { next(Object.assign(error, { status: error.status || 400 })); }\n});\napp.post('/api/bots/:id/stop', sessionAuth, async (req, res, next) => {\n  try { res.json(await runtime.stop(req.params.id)); } catch (error) { next(error); }\n});\napp.post('/api/bots/:id/restart', sessionAuth, async (req, res, next) => {\n  try { await runtime.stop(req.params.id); res.json(await runtime.start(req.params.id)); } catch (error) { next(error); }\n});\napp.delete('/api/bots/:id', sessionAuth, async (req, res, next) => {
+app.post('/api/bots/:id/start', sessionAuth, async (req, res, next) => {
+  try { res.json(await runtime.start(req.params.id)); } catch (error) { next(Object.assign(error, { status: error.status || 400 })); }
+});
+app.post('/api/bots/:id/stop', sessionAuth, async (req, res, next) => {
+  try { res.json(await runtime.stop(req.params.id)); } catch (error) { next(error); }
+});
+app.post('/api/bots/:id/restart', sessionAuth, async (req, res, next) => {
+  try { await runtime.stop(req.params.id); res.json(await runtime.start(req.params.id)); } catch (error) { next(error); }
+});
+app.delete('/api/bots/:id', sessionAuth, async (req, res, next) => {
   try {
+    if (runtime.getStatus(req.params.id) && runtime.getStatus(req.params.id) !== 'stopped') return res.status(409).json({ error: 'أوقف البوت قبل حذفه.' });
     const bots = await readBots();
     const nextBots = bots.filter(bot => bot.id !== req.params.id);
     if (nextBots.length === bots.length) return res.status(404).json({ error: 'البوت غير موجود.' });
@@ -212,4 +222,7 @@ async function importExistingSaytaraBot() {
 
 importExistingSaytaraBot().catch(error => {
   console.error('[control-panel] Could not import existing SAYTARA bot:', error.message);
-});
+}).finally(() => runtime.restore());
+
+process.once('SIGTERM', () => runtime.shutdown().finally(() => process.exit(0)));
+process.once('SIGINT', () => runtime.shutdown().finally(() => process.exit(0)));
