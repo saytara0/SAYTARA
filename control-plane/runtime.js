@@ -120,12 +120,13 @@ export function createRuntimeManager({ readBots, writeBots, decryptSecret, exist
       });
       child.once('exit', async (code, signal) => {
         running.delete(id);
+        const wasIntentionalStop = intentionalStops.has(id);
         intentionalStops.delete(id);
         entry.status = code === 0 ? 'stopped' : 'error';
         log.end();
         await updateBot(id, {
           runtimeStatus: code === 0 ? 'stopped' : 'error',
-          runtimeDesiredState: shuttingDown ? 'running' : (intentionalStops.has(id) || code === 0 ? 'stopped' : 'running'),
+          runtimeDesiredState: shuttingDown ? 'running' : (wasIntentionalStop || code === 0 ? 'stopped' : 'running'),
           runtimeExitCode: code,
           runtimeSignal: signal || null,
         }).catch(() => {});
