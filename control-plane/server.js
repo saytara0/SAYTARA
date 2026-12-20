@@ -3,6 +3,7 @@ import express from 'express';
 import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const app = express();
 const PORT = Number(process.env.CONTROL_PORT || 3010);
@@ -122,7 +123,8 @@ app.delete('/api/bots/:id', sessionAuth, async (req, res, next) => {
     res.json({ ok: true });
   } catch (error) { next(error); }
 });
-app.use(express.static(path.join(import.meta.dirname, 'public'), { extensions: ['html'] }));
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.use((error, _req, res, _next) => {
   console.error('[control-panel]', error);
   res.status(500).json({ error: 'حدث خطأ داخلي. راجع سجل لوحة التحكم.' });
