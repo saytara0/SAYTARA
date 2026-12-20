@@ -3,6 +3,7 @@ import express from 'express';
 import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { createRuntimeManager } from './runtime.js';
 import { fileURLToPath } from 'node:url';
 
 const app = express();
@@ -87,6 +88,8 @@ function encryptSecret(value) {
   const ciphertext = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
   return { iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: ciphertext.toString('base64') };
 }
+const runtime = createRuntimeManager({ readBots, writeBots, decryptSecret, existingClientId: process.env.CLIENT_ID || '' });
+
 function safeEqual(left, right) {
   const a = Buffer.from(String(left));
   const b = Buffer.from(String(right));
@@ -131,7 +134,7 @@ app.post('/api/logout', sessionAuth, (req, res) => {
 app.get('/api/bots', sessionAuth, async (_req, res, next) => {
   try {
     const bots = await readBots();
-    res.json(bots.map(({ id, name, clientId, createdAt, status, discordId, username, avatarUrl, verifiedAt }) => ({ id, name, clientId, createdAt, status: status || 'registered', discordId: discordId || null, username: username || null, avatarUrl: avatarUrl || null, verifiedAt: verifiedAt || null })));
+    res.json(bots.map(({ id, name, clientId, createdAt, status, discordId, username, avatarUrl, verifiedAt, runtimeStatus, runtimeDesiredState, runtimeDbName, runtimeError }) => ({ id, name, clientId, createdAt, status: status || 'registered', discordId: discordId || null, username: username || null, avatarUrl: avatarUrl || null, verifiedAt: verifiedAt || null, runtimeStatus: runtime.getStatus(id) || runtimeStatus || 'stopped', runtimeDesiredState: runtimeDesiredState || 'stopped', runtimeDbName: runtimeDbName || null, runtimeError: runtimeError || null })));
   } catch (error) { next(error); }
 });
 app.post('/api/bots', sessionAuth, async (req, res, next) => {
@@ -152,7 +155,7 @@ app.post('/api/bots', sessionAuth, async (req, res, next) => {
     res.status(201).json({ id: bot.id, name: bot.name, clientId: bot.clientId, username: bot.username, avatarUrl: bot.avatarUrl, discordId: bot.discordId, createdAt: bot.createdAt, status: bot.status });
   } catch (error) { next(error); }
 });
-app.delete('/api/bots/:id', sessionAuth, async (req, res, next) => {
+app.post('/api/bots/:id/start', sessionAuth, async (req, res, next) => {\n  try { res.json(await runtime.start(req.params.id)); } catch (error) { next(Object.assign(error, { status: error.status || 400 })); }\n});\napp.post('/api/bots/:id/stop', sessionAuth, async (req, res, next) => {\n  try { res.json(await runtime.stop(req.params.id)); } catch (error) { next(error); }\n});\napp.post('/api/bots/:id/restart', sessionAuth, async (req, res, next) => {\n  try { await runtime.stop(req.params.id); res.json(await runtime.start(req.params.id)); } catch (error) { next(error); }\n});\napp.delete('/api/bots/:id', sessionAuth, async (req, res, next) => {
   try {
     const bots = await readBots();
     const nextBots = bots.filter(bot => bot.id !== req.params.id);
