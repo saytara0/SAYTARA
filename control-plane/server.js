@@ -177,7 +177,7 @@ async function importExistingSaytaraBot() {
     console.log('[control-panel] Existing SAYTARA bot import skipped: DISCORD_TOKEN or CLIENT_ID is not configured.');
     return;
   }
-  if (!/^\\d{17,20}$/.test(clientId)) {
+  if (!/^\d{17,20}$/.test(clientId)) {
     console.error('[control-panel] Existing SAYTARA bot import skipped: CLIENT_ID is invalid.');
     return;
   }
